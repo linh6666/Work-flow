@@ -767,22 +767,6 @@ export default function QuanLyDuAn() {
                         </button>
                         <button
                           type="button"
-                          onClick={() => {
-                            const copied: DuAnItem = {
-                              ...item,
-                              id: `da-${Date.now()}`,
-                              maDuAn: `${item.maDuAn}-SAO`,
-                              tenDuAn: `${item.tenDuAn} (Bản sao)`,
-                            };
-                            setProjects(prev => [copied, ...prev]);
-                          }}
-                          className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 active:scale-95 transition-colors cursor-pointer"
-                          title="Sao chép dự án"
-                        >
-                          <IconCopy size={16} />
-                        </button>
-                        <button
-                          type="button"
                           onClick={() => handleOpenDeleteModal(item)}
                           className="p-1.5 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-50 active:scale-95 transition-colors cursor-pointer"
                           title="Xóa dự án"

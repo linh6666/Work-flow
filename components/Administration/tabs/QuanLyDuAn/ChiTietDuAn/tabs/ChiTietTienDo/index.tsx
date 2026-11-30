@@ -83,7 +83,7 @@ export default function ChiTietTienDoTab({
           <p className="text-xs text-slate-400 font-medium">Dự án này chưa có phòng ban nào khởi tạo hồ sơ.</p>
         </div>
       ) : (
-        <div className="flex-1 overflow-y-auto min-h-0 pr-1 space-y-3">
+        <div className="flex-1 overflow-y-auto min-h-0 pr-1 space-y-3 [scrollbar-width:thin] [scrollbar-color:#94a3b8_transparent] [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-slate-400 hover:[&::-webkit-scrollbar-thumb]:bg-slate-500">
           {departments.map((dept, index) => (
             <div
               key={index}

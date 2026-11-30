@@ -67,26 +67,30 @@ export default function DeXuatDuyetChiTab() {
       <div className="bg-white border border-slate-200/80 rounded-xl p-5 shadow-xs">
         <h3 className="text-sm font-extrabold text-slate-800 mb-3">Danh sách Đề xuất Duyệt chi & Tạm ứng</h3>
         <div className="overflow-x-auto">
-          <table className="w-full text-xs text-left">
-            <thead className="bg-slate-50 text-slate-400 uppercase text-[10px] font-bold">
+          <table className="min-w-max w-full text-xs text-left border-collapse">
+            <thead className="bg-[#406c89] text-white uppercase text-[10.5px] font-bold">
               <tr>
-                <th className="p-2.5">Mã DX</th>
-                <th className="p-2.5">Nội dung đề xuất</th>
-                <th className="p-2.5">Người đề xuất</th>
-                <th className="p-2.5">Số tiền</th>
-                <th className="p-2.5">Ngày</th>
-                <th className="p-2.5">Trạng thái</th>
+                <th className="px-3 py-2.5 border-r border-white/15 whitespace-nowrap">NGUỒN</th>
+                <th className="px-3 py-2.5 border-r border-white/15 whitespace-nowrap">SỐ ĐỀ XUẤT</th>
+                <th className="px-3 py-2.5 border-r border-white/15 whitespace-nowrap">DIỄN GIẢI</th>
+                <th className="px-3 py-2.5 border-r border-white/15 text-center whitespace-nowrap">SỐ MỤC</th>
+                <th className="px-3 py-2.5 border-r border-white/15 text-right whitespace-nowrap">TỔNG TIỀN</th>
+                <th className="px-3 py-2.5 border-r border-white/15 text-center whitespace-nowrap">TRẠNG THÁI DUYỆT</th>
+                <th className="px-3 py-2.5 border-r border-white/15 text-center whitespace-nowrap">SỐ HT</th>
+                <th className="px-3 py-2.5 border-r border-white/15 text-right whitespace-nowrap">TỔNG TIỀN HT</th>
+                <th className="px-3 py-2.5 border-r border-white/15 text-right whitespace-nowrap">CHÊNH LỆCH</th>
+                <th className="px-3 py-2.5 text-center whitespace-nowrap">TRẠNG THÁI HT</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 font-medium text-slate-700">
               {deXuatData.map((dx) => (
                 <tr key={dx.id} className="hover:bg-slate-50/60">
-                  <td className="p-2.5 font-bold text-[#406c89]">{dx.id}</td>
-                  <td className="p-2.5 font-semibold text-slate-800">{dx.ten}</td>
-                  <td className="p-2.5 text-slate-500">{dx.nguoi}</td>
-                  <td className="p-2.5 font-bold text-slate-900">{formatCurrency(dx.soTien)}</td>
-                  <td className="p-2.5 text-slate-400">{dx.ngay}</td>
-                  <td className="p-2.5">
+                  <td className="px-3 py-2.5 border-r border-slate-100 text-slate-600 whitespace-nowrap">{dx.nguoi}</td>
+                  <td className="px-3 py-2.5 border-r border-slate-100 font-bold text-[#406c89] whitespace-nowrap">{dx.id}</td>
+                  <td className="px-3 py-2.5 border-r border-slate-100 font-semibold text-slate-800 whitespace-nowrap">{dx.ten}</td>
+                  <td className="px-3 py-2.5 border-r border-slate-100 text-center text-slate-600 whitespace-nowrap">1</td>
+                  <td className="px-3 py-2.5 border-r border-slate-100 text-right font-bold text-slate-900 whitespace-nowrap">{formatCurrency(dx.soTien)}</td>
+                  <td className="px-3 py-2.5 border-r border-slate-100 text-center whitespace-nowrap">
                     <span
                       className={`px-2 py-0.5 rounded text-[10px] font-bold border ${
                         dx.trangThai === 'Đã duyệt'
@@ -99,6 +103,10 @@ export default function DeXuatDuyetChiTab() {
                       {dx.trangThai}
                     </span>
                   </td>
+                  <td className="px-3 py-2.5 border-r border-slate-100 text-center text-slate-500 whitespace-nowrap">—</td>
+                  <td className="px-3 py-2.5 border-r border-slate-100 text-right text-slate-600 whitespace-nowrap">0 đ</td>
+                  <td className="px-3 py-2.5 border-r border-slate-100 text-right text-slate-600 whitespace-nowrap">{formatCurrency(dx.soTien)}</td>
+                  <td className="px-3 py-2.5 text-center text-slate-500 whitespace-nowrap">Chưa HT</td>
                 </tr>
               ))}
             </tbody>

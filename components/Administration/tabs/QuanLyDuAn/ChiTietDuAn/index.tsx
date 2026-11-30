@@ -269,7 +269,7 @@ export default function ChiTietDuAn({ project, onBack }: ChiTietDuAnProps) {
           </div>
 
           {isHoSoOpen && (
-            <div className="p-4 sm:p-5 space-y-4">
+            <div className="flex flex-1 flex-col min-h-0 p-4 sm:p-5 space-y-4">
 
               {/* TAB BAR BUTTONS */}
               <div className="flex items-center gap-2 overflow-x-auto [scrollbar-width:none] pb-1">

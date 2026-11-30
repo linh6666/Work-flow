@@ -11,6 +11,9 @@ import {
 } from '@tabler/icons-react';
 import { NotificationExtension } from '@/common/extension/NotificationExtension';
 import { DuAnItem } from '../../index';
+import { getProjectDetail } from '@/api/apiGetlistDetail';
+import { getYcsxList } from '@/api/apiGetYcsx';
+import { getProjectFormTemplateList, ProjectFormTemplateItem } from '@/api/apiGetProjectFormTemplate';
 
 interface SuaDuAnModalProps {
   isOpen: boolean;
@@ -32,6 +35,8 @@ export default function SuaDuAnModal({
   // Top level selections
   const [ycsxId, setYcsxId] = useState('');
   const [templateId, setTemplateId] = useState('');
+  const [ycsxList, setYcsxList] = useState<Awaited<ReturnType<typeof getYcsxList>>>([]);
+  const [templateList, setTemplateList] = useState<ProjectFormTemplateItem[]>([]);
 
   // Form states - Tab 1 (Thông tin cơ bản)
   const [maDuAn, setMaDuAn] = useState('');
@@ -90,6 +95,51 @@ export default function SuaDuAnModal({
       setSoNvLapDat(project.soNvLapDat || '');
       setKhoiLuongNtLan1(project.khoiLuongNtLan1 || '');
       setActiveTab('basic');
+
+      let cancelled = false;
+      getYcsxList({ limit: 100 }).then((list) => {
+        if (!cancelled) setYcsxList(list);
+      });
+      getProjectFormTemplateList({ limit: 100 }).then((list) => {
+        if (!cancelled) setTemplateList(list);
+      });
+      if (project.id) {
+        getProjectDetail(project.id)
+          .then((detail) => {
+            if (cancelled || !detail) return;
+            if (detail.project_code) setMaDuAn(detail.project_code);
+            if (detail.project_name || detail.name) setTenDuAn(detail.project_name || detail.name || '');
+            if (detail.description !== undefined) setMoTa(detail.description || '');
+            if (detail.start_date) setNgayBatDau(detail.start_date);
+            if (detail.end_date) setNgayKetThuc(detail.end_date);
+            if (detail.baseline_start) setBaselineBatDau(detail.baseline_start);
+            if (detail.baseline_end) setBaselineKetThuc(detail.baseline_end);
+            if (detail.progress !== undefined) setTienDo(Math.round(Number(detail.progress) || 0));
+            if (detail.customer_name) setKhachHang(detail.customer_name);
+            if (detail.scale) setTyLe(detail.scale);
+            if (detail.size) setKichThuoc(detail.size);
+            if (detail.project_level) setCapDoDuAn(detail.project_level);
+            if (detail.install_location) setDiaDiemLapDat(detail.install_location);
+            if (detail.acceptance_date_1) setDuKienNtLan1(detail.acceptance_date_1);
+            if (detail.acceptance_date_final) setDuKienNtCuoi(detail.acceptance_date_final);
+            if (detail.transport_date) setDuKienVanChuyen(detail.transport_date);
+            if (detail.install_date) setDuKienLapDat(detail.install_date);
+            if (detail.install_staff_count !== undefined) setSoNvLapDat(String(detail.install_staff_count || ''));
+            if (detail.acceptance_milestone_1) setKhoiLuongNtLan1(detail.acceptance_milestone_1);
+            const dAny = detail as any;
+            if (dAny.ycsx_id || dAny.production_request_id) {
+              setYcsxId(dAny.ycsx_id || dAny.production_request_id || '');
+            }
+            if (dAny.template_id) {
+              setTemplateId(dAny.template_id || '');
+            }
+          })
+          .catch(() => {});
+      }
+
+      return () => {
+        cancelled = true;
+      };
     }
   }, [project, isOpen]);
 
@@ -169,8 +219,16 @@ export default function SuaDuAnModal({
               className="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-2 text-slate-700 focus:outline-none focus:ring-1 focus:ring-[#406c89]"
             >
               <option value="">-- Chọn YCSX --</option>
-              <option value="ycsx-01">YCSX-2026-001 (Thiết kế L'Aurora)</option>
-              <option value="ycsx-02">YCSX-2026-002 (Mô hình Heritage Tây Ninh)</option>
+              {ycsxList.map((y) => {
+                const item = y as any;
+                const code = item.request_number || item.code || '';
+                const name = item.project_name || item.tenDuAn || item.customer_name || y.id;
+                return (
+                  <option key={y.id} value={y.id}>
+                    {code ? `${code} - ` : ''}{name}
+                  </option>
+                );
+              })}
             </select>
           </div>
 
@@ -186,8 +244,11 @@ export default function SuaDuAnModal({
               className="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-2 text-slate-700 focus:outline-none focus:ring-1 focus:ring-[#406c89]"
             >
               <option value="">-- Không áp dụng template --</option>
-              <option value="temp-01">Template mô hình quy hoạch</option>
-              <option value="temp-02">Template mô hình công trình cao tầng</option>
+              {templateList.map((tpl) => (
+                <option key={tpl.id} value={tpl.id}>
+                  {tpl.template_name}{tpl.department ? ` (${tpl.department})` : ''}
+                </option>
+              ))}
             </select>
           </div>
 

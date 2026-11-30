@@ -141,9 +141,44 @@ export default function TaoDuAnModal({ isOpen, onClose, onSubmit }: TaoDuAnModal
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!tenDuAn.trim()) {
+    const basicMissing = [
+      { val: maDuAn, label: 'Mã dự án' },
+      { val: tenDuAn, label: 'Tên dự án' },
+      { val: ngayBatDau, label: 'Ngày bắt đầu' },
+      { val: ngayKetThuc, label: 'Ngày kết thúc' },
+      { val: baselineBatDau, label: 'Baseline bắt đầu' },
+      { val: baselineKetThuc, label: 'Baseline kết thúc' },
+    ].find((f) => !String(f.val || '').trim());
+    if (basicMissing) {
       setActiveTab('basic');
-      NotificationExtension.Warn("Vui lòng nhập Tên dự án tại tab Thông tin cơ bản!");
+      NotificationExtension.Warn(`Vui lòng nhập ${basicMissing.label} tại tab Thông tin cơ bản!`);
+      return;
+    }
+
+    const generalMissing = [
+      { val: khachHang, label: 'Khách hàng' },
+      { val: tyLe, label: 'Tỷ lệ' },
+      { val: kichThuoc, label: 'Kích thước' },
+      { val: capDoDuAn, label: 'Cấp độ dự án' },
+      { val: diaDiemLapDat, label: 'Địa điểm lắp đặt' },
+    ].find((f) => !String(f.val || '').trim());
+    if (generalMissing) {
+      setActiveTab('general');
+      NotificationExtension.Warn(`Vui lòng nhập ${generalMissing.label} tại tab Thông tin chung!`);
+      return;
+    }
+
+    const progressMissing = [
+      { val: duKienNtLan1, label: 'Dự kiến NT lần 1' },
+      { val: duKienNtCuoi, label: 'Dự kiến NT cuối' },
+      { val: duKienVanChuyen, label: 'Dự kiến vận chuyển' },
+      { val: duKienLapDat, label: 'Dự kiến lắp đặt' },
+      { val: soNvLapDat, label: 'Số NV lắp đặt' },
+      { val: khoiLuongNtLan1, label: 'Khối lượng NT lần 1' },
+    ].find((f) => !String(f.val || '').trim());
+    if (progressMissing) {
+      setActiveTab('progress');
+      NotificationExtension.Warn(`Vui lòng nhập ${progressMissing.label} tại tab Tiến độ & Địa điểm!`);
       return;
     }
 

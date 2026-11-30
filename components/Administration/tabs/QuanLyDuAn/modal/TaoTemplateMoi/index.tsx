@@ -90,7 +90,7 @@ export default function TaoTemplateMoiModal({ isOpen, onClose, onSubmit }: TaoTe
       const deptVal = phamVi === 'Tổng thể dự án' ? '' : phongBan;
       await createProjectFormTemplate({
         template_name: tenTemplate.trim(),
-        scope: phamVi,
+        scope: phamVi === 'Tổng thể dự án' ? 'all_depts' : 'single_dept',
         department: deptVal,
         description: moTa.trim(),
         tasks_json: JSON.stringify(rows),

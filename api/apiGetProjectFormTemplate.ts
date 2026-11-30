@@ -37,10 +37,10 @@ export async function getProjectFormTemplateList(params?: { limit?: number }): P
       const records: any[] = Array.isArray(json)
         ? json
         : Array.isArray(json?.items)
-        ? json.items
-        : Array.isArray(json?.data)
-        ? json.data
-        : [];
+          ? json.items
+          : Array.isArray(json?.data)
+            ? json.data
+            : [];
 
       return records.map((r) => ({
         id: String(r.id),
@@ -79,8 +79,11 @@ export async function getProjectFormTemplateById(id: string): Promise<ProjectFor
     return {
       id: String(r.id || id),
       template_name: r.template_name || r.name || r.title || "",
+      scope: r.scope || "",
       department: r.department || "",
       description: r.description || "",
+      tasks_json: r.tasks_json || "",
+      all_depts_json: r.all_depts_json || "",
     };
   } catch {
     return null;
@@ -122,7 +125,14 @@ export async function createProjectFormTemplate(payload: {
 
 export async function updateProjectFormTemplate(
   id: string,
-  payload: { template_name?: string; department?: string; description?: string }
+  payload: {
+    template_name?: string;
+    scope?: string;
+    department?: string;
+    description?: string;
+    tasks_json?: string;
+    all_depts_json?: string;
+  }
 ): Promise<any> {
   const token = typeof window !== "undefined" ? localStorage.getItem("access_token") : null;
   const apiKey =
@@ -146,4 +156,28 @@ export async function updateProjectFormTemplate(
     throw new Error(err?.detail || err?.message || `Lỗi ${res.status}`);
   }
   return res.json();
+}
+
+export async function deleteProjectFormTemplate(id: string): Promise<boolean> {
+  const token = typeof window !== "undefined" ? localStorage.getItem("access_token") : null;
+  const apiKey =
+    (typeof window !== "undefined" ? localStorage.getItem("api_key") : null) ||
+    process.env.NEXT_PUBLIC_API_KEY ||
+    "";
+
+  const url = `${BASE_API_FASTAPI}/api/v1/entities/ProjectFormTemplate/${id}`;
+  const res = await fetch(url, {
+    method: "DELETE",
+    headers: {
+      "Content-Type": "application/json",
+      ...(apiKey ? { "X-API-Key": apiKey } : {}),
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+  });
+
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err?.detail || err?.message || `Lỗi ${res.status}`);
+  }
+  return true;
 }

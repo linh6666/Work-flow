@@ -14,6 +14,7 @@ import {
 } from '@tabler/icons-react';
 import TaoTemplateMoiModal from '../TaoTemplateMoi';
 import SuaTemplateModal from '../SuaTemplate';
+import XoaTemplateModal from '../XoaTemplate';
 
 export interface TemplateItem {
   id: string;
@@ -36,7 +37,15 @@ export default function QuanLyTemplateModal({ isOpen, onClose }: QuanLyTemplateM
   const [templates, setTemplates] = useState<TemplateItem[]>([]);
 
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen) {
+      setSelectedPhamVi('Tất cả phạm vi');
+      setSelectedPhong('Tất cả phòng');
+      setIsCreating(false);
+      setIsTaoTemplateMoiOpen(false);
+      setEditingItem(null);
+      setDeletingItem(null);
+      return;
+    }
     let cancelled = false;
     getProjectFormTemplateList({ limit: 100 }).then((list) => {
       if (cancelled) return;
@@ -62,6 +71,7 @@ export default function QuanLyTemplateModal({ isOpen, onClose }: QuanLyTemplateM
   const [isCreating, setIsCreating] = useState(false);
   const [isTaoTemplateMoiOpen, setIsTaoTemplateMoiOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<TemplateItem | null>(null);
+  const [deletingItem, setDeletingItem] = useState<TemplateItem | null>(null);
 
   const handleCreateNewTemplateSubmit = (data: {
     tenTemplate: string;
@@ -345,15 +355,7 @@ export default function QuanLyTemplateModal({ isOpen, onClose }: QuanLyTemplateM
                     </button>
                     <button
                       type="button"
-                      onClick={() => handleCopy(item)}
-                      className="p-1.5 rounded-md text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
-                      title="Sao chép"
-                    >
-                      <IconCopy size={16} />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleDelete(item.id)}
+                      onClick={() => setDeletingItem(item)}
                       className="p-1.5 rounded-md text-slate-400 hover:text-rose-500 hover:bg-rose-50 transition-colors cursor-pointer"
                       title="Xóa"
                     >
@@ -391,6 +393,14 @@ export default function QuanLyTemplateModal({ isOpen, onClose }: QuanLyTemplateM
         onClose={() => setEditingItem(null)}
         onSave={(updated) => {
           setTemplates((prev) => prev.map((t) => (t.id === updated.id ? updated : t)));
+        }}
+      />
+
+      <XoaTemplateModal
+        item={deletingItem}
+        onClose={() => setDeletingItem(null)}
+        onDeleted={(id) => {
+          setTemplates((prev) => prev.filter((t) => t.id !== id));
         }}
       />
     </div>

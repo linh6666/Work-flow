@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { IconX, IconPlus, IconTrash, IconDeviceFloppy } from '@tabler/icons-react';
 import { TemplateItem } from '../QuanLyTemplate';
 import { updateProjectFormTemplate, getProjectFormTemplateById } from '@/api/apiGetProjectFormTemplate';
@@ -68,6 +68,38 @@ export default function SuaTemplateModal({ item, onClose, onSave }: SuaTemplateM
   const [rows, setRows] = useState<TemplateTaskRow[]>([]);
   const [isSaving, setIsSaving] = useState(false);
 
+  const tableScrollRef = useRef<HTMLDivElement>(null);
+  const dragState = useRef({ active: false, startX: 0, startY: 0, scrollLeft: 0, scrollTop: 0 });
+
+  const handleMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
+    const tag = (e.target as HTMLElement)?.tagName;
+    if (tag === 'INPUT' || tag === 'SELECT' || tag === 'BUTTON' || tag === 'TEXTAREA') return;
+    const el = tableScrollRef.current;
+    if (!el) return;
+    dragState.current = {
+      active: true,
+      startX: e.pageX - el.offsetLeft,
+      startY: e.pageY - el.offsetTop,
+      scrollLeft: el.scrollLeft,
+      scrollTop: el.scrollTop,
+    };
+  };
+
+  const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (!dragState.current.active) return;
+    const el = tableScrollRef.current;
+    if (!el) return;
+    e.preventDefault();
+    const x = e.pageX - el.offsetLeft;
+    const y = e.pageY - el.offsetTop;
+    el.scrollLeft = dragState.current.scrollLeft - (x - dragState.current.startX);
+    el.scrollTop = dragState.current.scrollTop - (y - dragState.current.startY);
+  };
+
+  const stopDrag = () => {
+    dragState.current.active = false;
+  };
+
   useEffect(() => {
     if (!item) return;
     setTenTemplate(item.tenTemplate);
@@ -82,11 +114,66 @@ export default function SuaTemplateModal({ item, onClose, onSave }: SuaTemplateM
     }
 
     let cancelled = false;
-    getProjectFormTemplateById(item.id).then((detail) => {
+    getProjectFormTemplateById(item.id).then(async (detail) => {
       if (cancelled || !detail) return;
       if (detail.template_name) setTenTemplate(detail.template_name);
       setPhamVi(detail.department ? detail.department : 'Tổng thể dự án (tất cả phòng)');
       setMoTa(detail.description || '');
+
+      const mapRawTask = (t: any, deptFallback: string, idx: number): TemplateTaskRow => ({
+        id: String(t.id || `row-${Date.now()}-${idx}`),
+        department: t.department || deptFallback,
+        group: t.nhom ?? t.group ?? '',
+        name: t.tenCongViec ?? t.name ?? t.title ?? '',
+        qty: String(t.sl ?? t.qty_real ?? t.qty ?? 1),
+        qtyBackup: String(t.slDuPhong ?? t.qty_backup ?? t.qtyBackup ?? 0),
+        unit: t.donVi ?? t.quantity_unit ?? t.unit ?? '',
+        assignee: t.nguoiLam ?? t.assignee ?? '',
+        plannedHours: String(t.gioDk ?? t.planned_hours ?? t.plannedHours ?? 1),
+        startDate: t.ngayBatDau ?? t.start_date ?? t.startDate ?? '',
+        endDate: t.ngayKetThuc ?? t.end_date ?? t.endDate ?? '',
+        progress: String(t.ptHoanThanh ?? t.progress ?? 0),
+        status: t.trangThai ?? t.status ?? 'Chưa bắt đầu',
+        notes: t.ghiChu ?? t.notes ?? t.note ?? '',
+      });
+
+      const resolveJson = async (raw: any) => {
+        if (!raw) return null;
+        if (typeof raw === 'string' && raw.trim().startsWith('http')) {
+          try {
+            const res = await fetch(raw.trim());
+            if (res.ok) return await res.json();
+          } catch {}
+          return null;
+        }
+        try {
+          return typeof raw === 'string' ? JSON.parse(raw) : raw;
+        } catch {
+          return null;
+        }
+      };
+
+      const parsedRows: TemplateTaskRow[] = [];
+      const allObj = await resolveJson(detail.all_depts_json);
+      if (allObj && typeof allObj === 'object' && !Array.isArray(allObj)) {
+        Object.entries(allObj).forEach(([deptName, list]) => {
+          if (Array.isArray(list)) {
+            list.forEach((t, idx) => parsedRows.push(mapRawTask(t, deptName, idx)));
+          }
+        });
+      }
+      if (parsedRows.length === 0) {
+        const arr = await resolveJson(detail.tasks_json);
+        if (Array.isArray(arr)) {
+          arr.forEach((t, idx) => parsedRows.push(mapRawTask(t, detail.department || 'Khối Văn phòng', idx)));
+        }
+      }
+      if (!cancelled && parsedRows.length > 0) {
+        setRows(parsedRows);
+        if (parsedRows[0].department && DEPT_TABS.includes(parsedRows[0].department)) {
+          setActiveDept(parsedRows[0].department);
+        }
+      }
     });
 
     setRows([createEmptyRow('Khối Văn phòng')]);
@@ -130,12 +217,26 @@ export default function SuaTemplateModal({ item, onClose, onSave }: SuaTemplateM
     e.preventDefault();
     if (!tenTemplate.trim() || isSaving) return;
     setIsSaving(true);
-    const deptValue = phamVi === 'Tổng thể dự án (tất cả phòng)' ? '' : phamVi;
+    const isAllDepts = phamVi === 'Tổng thể dự án (tất cả phòng)';
+    const deptValue = isAllDepts ? '' : phamVi;
     try {
+      const grouped: Record<string, TemplateTaskRow[]> = {};
+      if (isAllDepts) {
+        rows.forEach((r) => {
+          if (!r.name.trim()) return;
+          if (!grouped[r.department]) grouped[r.department] = [];
+          grouped[r.department].push(r);
+        });
+      }
+
       await updateProjectFormTemplate(item.id, {
         template_name: tenTemplate.trim(),
+        scope: isAllDepts ? 'all_depts' : 'single_dept',
         department: deptValue,
         description: moTa.trim(),
+        ...(isAllDepts
+          ? { all_depts_json: JSON.stringify(grouped) }
+          : { tasks_json: JSON.stringify(rows.filter((r) => r.name.trim())) }),
       });
       onSave({
         ...item,
@@ -161,7 +262,7 @@ export default function SuaTemplateModal({ item, onClose, onSave }: SuaTemplateM
     <div className="fixed inset-0 z-[70] flex items-center justify-center bg-slate-900/50 backdrop-blur-[1px] p-3">
       <form
         onSubmit={handleSubmit}
-        className="bg-white rounded-xl shadow-2xl border border-slate-200 w-full max-w-6xl max-h-[92vh] flex flex-col overflow-hidden"
+        className="bg-white rounded-xl shadow-2xl border border-slate-200 w-full max-w-7xl h-[92vh] flex flex-col overflow-hidden"
       >
         {/* Header */}
         <div className="shrink-0 flex items-center justify-between px-5 py-3.5 border-b border-slate-100">
@@ -176,7 +277,7 @@ export default function SuaTemplateModal({ item, onClose, onSave }: SuaTemplateM
         </div>
 
         {/* Body */}
-        <div className="flex-1 overflow-y-auto p-5 space-y-3.5 text-xs">
+        <div className="flex-1 flex flex-col min-h-0 p-5 space-y-3.5 text-xs">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="block text-[11px] font-bold text-slate-700 mb-1">
@@ -242,8 +343,15 @@ export default function SuaTemplateModal({ item, onClose, onSave }: SuaTemplateM
           </div>
 
           {/* Task Table */}
-          <div className="border border-slate-200 rounded-xl overflow-hidden">
-            <div className="overflow-x-auto">
+          <div className="flex-1 min-h-0 flex flex-col border border-slate-200 rounded-xl overflow-hidden">
+            <div
+              ref={tableScrollRef}
+              onMouseDown={handleMouseDown}
+              onMouseMove={handleMouseMove}
+              onMouseUp={stopDrag}
+              onMouseLeave={stopDrag}
+              className="flex-1 overflow-auto min-h-0 cursor-grab active:cursor-grabbing [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
+            >
               <table className="min-w-max w-full text-[11px] text-left border-collapse">
                 <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 font-semibold">
                   <tr>

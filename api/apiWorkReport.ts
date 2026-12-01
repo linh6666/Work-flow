@@ -63,6 +63,12 @@ export interface DeptWorkReportItem {
   status?: string;
   description?: string;
   quality_rating?: string;
+  task_name?: string;
+  task_status?: string;
+  task_planned_hours?: number | string;
+  task_start_date?: string;
+  task_end_date?: string;
+  photo_urls?: string | string[];
 }
 
 /** Fetch project reports to count records by task_uid. */

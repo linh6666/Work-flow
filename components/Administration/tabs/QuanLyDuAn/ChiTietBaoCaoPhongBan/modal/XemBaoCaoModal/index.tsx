@@ -61,17 +61,42 @@ export default function XemBaoCaoModal({ isOpen, projectId, taskId, taskTitle, t
   const [startDate, setStartDate] = useState(formatDateWithTime(taskData?.date, '08:00'));
   const [endDate, setEndDate] = useState(formatDateWithTime(taskData?.deadline, '17:30'));
   const [dailyPercent, setDailyPercent] = useState('0');
-  const [reportTimestamp] = useState(getCurrentReportTimestamp);
+  const [reportTimestamp, setReportTimestamp] = useState(getCurrentReportTimestamp);
   const [evaluation, setEvaluation] = useState('');
   const [note, setNote] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [attachments, setAttachments] = useState<{ name: string; url: string }[]>([]);
-  const [reportHistory, setReportHistory] = useState<{ taskId: string; reports: DeptWorkReportItem[]; error?: string } | null>(null);
-  const historyIsCurrent = !!taskId && reportHistory?.taskId === taskId;
-  const previousReports = historyIsCurrent ? reportHistory.reports : [];
-  const loadingPreviousReports = isOpen && !!projectId && !!taskId && !historyIsCurrent;
-  const reportLoadError = historyIsCurrent ? reportHistory.error || '' : '';
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const populateFormFromReport = React.useCallback((report: DeptWorkReportItem) => {
+    setTitle(report.task_name || taskTitle || '');
+    setStatus(report.task_status || taskData?.status || '');
+    setAssignee(report.task_assignee || report.reporter_name || taskData?.assignee || '');
+    if (report.task_planned_hours !== undefined) setPlannedHours(String(report.task_planned_hours));
+    if (report.actual_hours !== undefined) setActualHours(String(report.actual_hours));
+    if (report.quantity_done !== undefined) setSlTt(String(report.quantity_done));
+    setStartDate(formatDateWithTime(report.task_start_date || taskData?.date, '08:00'));
+    setEndDate(formatDateWithTime(report.task_end_date || taskData?.deadline, '17:30'));
+    if (report.task_progress !== undefined) setDailyPercent(String(report.task_progress));
+    if (report.report_datetime) setReportTimestamp(formatReportTimestamp(report.report_datetime));
+    setEvaluation(report.quality_rating || '');
+    setNote(report.description || '');
+
+    let photoUrls: string[] = [];
+    if (Array.isArray(report.photo_urls)) {
+      photoUrls = report.photo_urls;
+    } else if (typeof report.photo_urls === 'string' && report.photo_urls.trim()) {
+      try {
+        const parsed: unknown = JSON.parse(report.photo_urls);
+        photoUrls = Array.isArray(parsed)
+          ? parsed.filter((url): url is string => typeof url === 'string')
+          : typeof parsed === 'string' ? [parsed] : [];
+      } catch {
+        photoUrls = report.photo_urls.split(',').map((url) => url.trim()).filter(Boolean);
+      }
+    }
+    setAttachments(photoUrls.map((url, index) => ({ name: `Image ${index + 1}`, url })));
+  }, [taskData, taskTitle]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -114,31 +139,28 @@ export default function XemBaoCaoModal({ isOpen, projectId, taskId, taskTitle, t
         const taskReports = reports
           .filter((report) => String(report.task_uid || '') === taskId)
           .sort((a, b) => Date.parse(String(b.report_datetime || '')) - Date.parse(String(a.report_datetime || '')));
-        const detailedReports = await Promise.all(taskReports.map(async (report) => {
-          const reportId = report.id || report.DeptWorkReport_id || report._id;
-          if (!reportId) return report;
+        let latestReport = taskReports[0];
+        if (!latestReport) return;
+
+        const reportId = latestReport.id || latestReport.DeptWorkReport_id || latestReport._id;
+        if (reportId) {
           try {
-            return { ...report, ...await getDeptWorkReportById(String(reportId)) };
+            latestReport = { ...latestReport, ...await getDeptWorkReportById(String(reportId)) };
           } catch (error) {
             console.warn('Could not load report details:', error);
-            return report;
           }
-        }));
-        setReportHistory({ taskId, reports: detailedReports });
+        }
+        populateFormFromReport(latestReport);
       })
       .catch((error: unknown) => {
         if (cancelled) return;
-        setReportHistory({
-          taskId,
-          reports: [],
-          error: error instanceof Error ? error.message : 'Could not load reports.',
-        });
+        console.error('Could not load reports:', error);
       });
 
     return () => {
       cancelled = true;
     };
-  }, [isOpen, projectId, taskId]);
+  }, [isOpen, projectId, taskId, populateFormFromReport]);
   const handleSubmitReport = async () => {
     if (isSubmitting) return;
     setIsSubmitting(true);
@@ -206,38 +228,7 @@ export default function XemBaoCaoModal({ isOpen, projectId, taskId, taskTitle, t
             <Summary label="Tổng KL đã thực hiện" value={slTt} tone="green" />
           </div>
 
-          <section className="rounded-md border border-slate-200 bg-white p-2.5 sm:p-3">
-            <div className="mb-2 flex items-center justify-between">
-              <h4 className="text-xs font-bold text-slate-700">Danh s&#225;ch b&#225;o c&#225;o</h4>
-              <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600">{previousReports.length}</span>
-            </div>
-            {loadingPreviousReports ? (
-              <p className="py-3 text-center text-[10px] text-slate-500">&#272;ang t&#7843;i danh s&#225;ch...</p>
-            ) : reportLoadError ? (
-              <p className="py-3 text-center text-[10px] text-rose-600">{reportLoadError}</p>
-            ) : previousReports.length === 0 ? (
-              <p className="py-3 text-center text-[10px] text-slate-500">Ch&#432;a c&#243; b&#225;o c&#225;o n&#224;o cho c&#244;ng vi&#7879;c n&#224;y.</p>
-            ) : (
-              <div className="space-y-2">
-                {previousReports.map((report, index) => (
-                  <article key={report.id || `${report.task_uid}-${report.report_datetime}-${index}`} className="rounded-md border border-slate-200 bg-slate-50 p-2">
-                    <div className="flex flex-wrap items-center justify-between gap-1">
-                      <span className="text-[10px] font-bold text-slate-700">{report.reporter_name || report.task_assignee || '-'}</span>
-                      <span className="text-[10px] text-slate-500">{formatReportTimestamp(report.report_datetime)}</span>
-                    </div>
-                    <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-[10px] text-slate-600">
-                      <span>Gi&#7901; TT: {report.actual_hours ?? 0}h</span>
-                      <span>SL TT: {report.quantity_done ?? 0}</span>
-                      <span>%HT: {report.task_progress ?? 0}%</span>
-                      {report.status && <span>{report.status}</span>}
-                    </div>
-                    {report.description && <p className="mt-1 whitespace-pre-wrap text-[10px] text-slate-600">{report.description}</p>}
-                    {report.quality_rating && <p className="mt-1 text-[10px] text-slate-500">{report.quality_rating}</p>}
-                  </article>
-                ))}
-              </div>
-            )}
-          </section>
+
           <section className="rounded-md border border-slate-200 bg-[#f8fafc] p-2.5 sm:p-3">
             <h4 className="text-xs font-bold text-slate-700">Cập nhật báo cáo thực tế</h4>
             <p className="mt-1 text-[10px] text-slate-500">Các ô màu là nội dung cần báo cáo. Ô xám là thông tin kế hoạch (chỉ xem).</p>

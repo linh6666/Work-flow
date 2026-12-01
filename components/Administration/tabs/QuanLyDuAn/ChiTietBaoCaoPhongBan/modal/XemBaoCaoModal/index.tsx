@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useRef } from 'react';
-import { IconCalendar, IconHistory, IconPhotoPlus, IconX } from '@tabler/icons-react';
+import { IconCalendar, IconHistory, IconPhotoPlus, IconX, IconPencil, IconTrash } from '@tabler/icons-react';
 import { getTaskById } from '@/api/apiGetTask';
 import { createWorkReport, getDeptWorkReports, getDeptWorkReportById, DeptWorkReportItem } from '@/api/apiWorkReport';
 import { NotificationExtension } from '@/common/extension/NotificationExtension';
@@ -66,6 +66,7 @@ export default function XemBaoCaoModal({ isOpen, projectId, taskId, taskTitle, t
   const [note, setNote] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [attachments, setAttachments] = useState<{ name: string; url: string }[]>([]);
+  const [previousReports, setPreviousReports] = useState<DeptWorkReportItem[]>([]);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const populateFormFromReport = React.useCallback((report: DeptWorkReportItem) => {
@@ -139,18 +140,18 @@ export default function XemBaoCaoModal({ isOpen, projectId, taskId, taskTitle, t
         const taskReports = reports
           .filter((report) => String(report.task_uid || '') === taskId)
           .sort((a, b) => Date.parse(String(b.report_datetime || '')) - Date.parse(String(a.report_datetime || '')));
-        let latestReport = taskReports[0];
-        if (!latestReport) return;
-
-        const reportId = latestReport.id || latestReport.DeptWorkReport_id || latestReport._id;
-        if (reportId) {
+        const detailedReports = await Promise.all(taskReports.map(async (report) => {
+          const reportId = report.id || report.DeptWorkReport_id || report._id;
+          if (!reportId) return report;
           try {
-            latestReport = { ...latestReport, ...await getDeptWorkReportById(String(reportId)) };
+            return { ...report, ...await getDeptWorkReportById(String(reportId)) };
           } catch (error) {
             console.warn('Could not load report details:', error);
+            return report;
           }
-        }
-        populateFormFromReport(latestReport);
+        }));
+        setPreviousReports(detailedReports);
+        if (detailedReports[0]) populateFormFromReport(detailedReports[0]);
       })
       .catch((error: unknown) => {
         if (cancelled) return;
@@ -230,7 +231,19 @@ export default function XemBaoCaoModal({ isOpen, projectId, taskId, taskTitle, t
 
 
           <section className="rounded-md border border-slate-200 bg-[#f8fafc] p-2.5 sm:p-3">
-            <h4 className="text-xs font-bold text-slate-700">Cập nhật báo cáo thực tế</h4>
+            <div className="flex items-center justify-between gap-2">
+              <h4 className="text-xs font-bold text-slate-700">Cập nhật báo cáo thực tế</h4>
+              {previousReports.length > 0 && (
+                <div className="flex items-center gap-1">
+                  <button type="button" title="Sửa báo cáo" aria-label="Sửa báo cáo" onClick={() => populateFormFromReport(previousReports[0])} className="flex h-6 w-6 items-center justify-center rounded-md bg-blue-100 text-blue-700 hover:bg-blue-200">
+                    <IconPencil size={13} />
+                  </button>
+                  <button type="button" title="Xóa báo cáo" aria-label="Xóa báo cáo" className="flex h-6 w-6 items-center justify-center rounded-md bg-rose-100 text-rose-700 hover:bg-rose-200">
+                    <IconTrash size={13} />
+                  </button>
+                </div>
+              )}
+            </div>
             <p className="mt-1 text-[10px] text-slate-500">Các ô màu là nội dung cần báo cáo. Ô xám là thông tin kế hoạch (chỉ xem).</p>
 
             <div className="mt-2 grid grid-cols-1 gap-1.5 sm:grid-cols-2">

@@ -47,3 +47,33 @@ export async function createWorkReport(payload: CreateWorkReportPayload): Promis
 
   return res.json();
 }
+
+export interface DeptWorkReportItem {
+  id?: string;
+  project_id?: string;
+  task_uid?: string;
+  [key: string]: any;
+}
+
+/** Fetch project reports to count records by task_uid. */
+export async function getDeptWorkReports(projectId: string, limit = 1000): Promise<DeptWorkReportItem[]> {
+  const searchParams = new URLSearchParams({
+    q: JSON.stringify({ project_id: projectId }),
+    limit: String(limit),
+  });
+  const url = `${BASE_API_FASTAPI}/api/v1/entities/DeptWorkReport?${searchParams.toString()}`;
+  const res = await fetch(url, {
+    method: "GET",
+    headers: getTaskHeaders(),
+  });
+
+  if (!res.ok) {
+    throw new Error(`Failed to fetch work reports (HTTP ${res.status})`);
+  }
+
+  const data = await res.json();
+  if (Array.isArray(data)) return data;
+  if (Array.isArray(data?.items)) return data.items;
+  if (Array.isArray(data?.data)) return data.data;
+  return [];
+}

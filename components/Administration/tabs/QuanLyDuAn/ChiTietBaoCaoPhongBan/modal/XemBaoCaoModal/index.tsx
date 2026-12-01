@@ -23,6 +23,7 @@ export interface XemBaoCaoModalProps {
     deadline?: string;
   } | null;
   onClose: () => void;
+  onReportCreated?: () => Promise<void> | void;
 }
 
 function formatDateWithTime(val: string | undefined, defaultTime: string): string {
@@ -34,7 +35,7 @@ function formatDateWithTime(val: string | undefined, defaultTime: string): strin
   return `${trimmed} ${defaultTime}`;
 }
 
-export default function XemBaoCaoModal({ isOpen, projectId, taskId, taskTitle, taskData, onClose }: XemBaoCaoModalProps) {
+export default function XemBaoCaoModal({ isOpen, projectId, taskId, taskTitle, taskData, onClose, onReportCreated }: XemBaoCaoModalProps) {
   const [title, setTitle] = useState(taskTitle);
   const [status, setStatus] = useState('');
   const [assignee, setAssignee] = useState('');
@@ -127,6 +128,7 @@ export default function XemBaoCaoModal({ isOpen, projectId, taskId, taskTitle, t
         task_start_date: startDate || undefined,
         task_end_date: endDate || undefined,
       });
+      await onReportCreated?.();
       NotificationExtension.Success('Gửi báo cáo thành công!');
       onClose();
     } catch (err: any) {

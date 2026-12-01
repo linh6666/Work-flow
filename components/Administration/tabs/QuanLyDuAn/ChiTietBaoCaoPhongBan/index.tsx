@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
   IconArrowLeft,
   IconSearch,
@@ -46,6 +46,7 @@ import { deleteTask } from '@/api/apiDeleteTask';
 import { createTask } from '@/api/apiCreateTask';
 import { bulkCreateTask } from '@/api/apiBulkCreateTask';
 import { updateTask } from '@/api/apiUpdateTask';
+import { getDeptWorkReports } from '@/api/apiWorkReport';
 
 export interface DepartmentItem {
   name: string;
@@ -200,6 +201,36 @@ export default function ChiTietBaoCaoPhongBan({
     return [];
   });
   const [formRecordId, setFormRecordId] = useState<string | null>(department.rawForm?.id || null);
+  const [workReportStats, setWorkReportStats] = useState<Record<string, { count: number; actualHours: number }>>({});
+  const refreshWorkReportCounts = useCallback(async () => {
+    if (!projectId) {
+      setWorkReportStats({});
+      return;
+    }
+    try {
+      const reports = await getDeptWorkReports(projectId);
+      const stats: Record<string, { count: number; actualHours: number }> = {};
+      reports.forEach((report) => {
+        if (!report.task_uid) return;
+        const rawHours = report.actual_hours;
+        const actualHours = typeof rawHours === 'number'
+          ? rawHours
+          : Number.parseFloat(String(rawHours ?? '').replace(',', '.')) || 0;
+        const current = stats[report.task_uid] || { count: 0, actualHours: 0 };
+        stats[report.task_uid] = {
+          count: current.count + 1,
+          actualHours: current.actualHours + actualHours,
+        };
+      });
+      setWorkReportStats(stats);
+    } catch (err) {
+      console.error('Work report counts load failed:', err);
+    }
+  }, [projectId]);
+
+  useEffect(() => {
+    void refreshWorkReportCounts();
+  }, [refreshWorkReportCounts]);
   const [loadingData, setLoadingData] = useState<boolean>(false);
   const [savingData, setSavingData] = useState<boolean>(false);
 
@@ -236,7 +267,7 @@ export default function ChiTietBaoCaoPhongBan({
           }
         }
       } catch (err) {
-        console.error('Lỗi khi tải báo cáo phòng ban từ API:', err);
+        console.error('Department forms load failed:', err);
         if (isMounted) setReportRows([]);
       } finally {
         if (isMounted) setLoadingData(false);
@@ -314,7 +345,7 @@ export default function ChiTietBaoCaoPhongBan({
         if (created?.id) setFormRecordId(created.id);
       }
     } catch (err) {
-      console.error('Lỗi khi tự động lưu dữ liệu xuống API:', err);
+      console.error('Task autosave failed:', err);
     }
   };
 
@@ -325,7 +356,7 @@ export default function ChiTietBaoCaoPhongBan({
       await saveTasksToApi(reportRows);
       NotificationExtension.Success('Đã lưu báo cáo công việc phòng ban thành công!');
     } catch (err: any) {
-      console.error('Lỗi khi lưu báo cáo:', err);
+      console.error('Report save failed:', err);
       NotificationExtension.Fails(err.message || 'Lưu báo cáo thất bại, vui lòng thử lại.');
     } finally {
       setSavingData(false);
@@ -548,6 +579,7 @@ export default function ChiTietBaoCaoPhongBan({
           taskTitle={activeModal?.taskTitle || selectedTask?.title || 'Công việc'}
           taskData={selectedTask}
           onClose={() => setActiveModal(null)}
+          onReportCreated={refreshWorkReportCounts}
         />
         <XoaCongViecModal
           isOpen={activeModal?.type === 'delete'}
@@ -1002,10 +1034,13 @@ export default function ChiTietBaoCaoPhongBan({
                                 <button
                                   type="button"
                                   onClick={() => handleOpenViewModal(item)}
-                                  className="bg-white text-[#5c8ba7] font-bold text-[11px] px-2 py-0.5 rounded shadow-2xs inline-flex items-center gap-1 hover:bg-slate-50 transition-colors cursor-pointer"
+                                  className="bg-white text-[#5c8ba7] font-bold text-[11px] px-2 py-1 rounded shadow-2xs inline-flex flex-col items-center gap-1 hover:bg-slate-50 transition-colors cursor-pointer"
                                 >
-                                  <IconFileText size={12} className="text-[#5c8ba7]" />
-                                  <span>BC</span>
+                                  <span className="text-[10px] text-amber-700">{Number((workReportStats[item.id]?.actualHours || 0).toFixed(2))}h</span>
+                                  <span className="inline-flex items-center gap-1">
+                                    <IconFileText size={12} className="text-[#5c8ba7]" />
+                                    <span>{workReportStats[item.id]?.count || 0}BC</span>
+                                  </span>
                                 </button>
                               </td>
                               <td className={`px-2 py-2.5 text-center ${borderClass} whitespace-nowrap`}>

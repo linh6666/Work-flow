@@ -1,7 +1,7 @@
 "use client";
 
-import React, { useState, useEffect, useRef } from 'react';
-import { IconCalendar, IconHistory, IconPhotoPlus, IconX, IconPencil, IconTrash } from '@tabler/icons-react';
+import React, { useState, useEffect } from 'react';
+import { IconCalendar, IconHistory, IconX, IconPencil, IconTrash } from '@tabler/icons-react';
 import { getTaskById } from '@/api/apiGetTask';
 import { createWorkReport, deleteDeptWorkReport, getDeptWorkReports, getDeptWorkReportById, DeptWorkReportItem, updateDeptWorkReport } from '@/api/apiWorkReport';
 import { NotificationExtension } from '@/common/extension/NotificationExtension';
@@ -57,15 +57,6 @@ function formatInputNumber(value: string | number | undefined): string {
   const number = Number(value);
   return Number.isFinite(number) ? String(number) : String(value);
 }
-function readImageAsDataUrl(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => typeof reader.result === 'string' ? resolve(reader.result) : reject(new Error('Không đọc được ảnh đã chọn.'));
-    reader.onerror = () => reject(new Error('Không đọc được ảnh đã chọn.'));
-    reader.readAsDataURL(file);
-  });
-}
-
 export default function XemBaoCaoModal({ isOpen, projectId, taskId, taskTitle, taskData, onClose, onReportCreated }: XemBaoCaoModalProps) {
   const [title, setTitle] = useState(taskTitle || '');
   const [status, setStatus] = useState(taskData?.status || '');
@@ -87,7 +78,6 @@ export default function XemBaoCaoModal({ isOpen, projectId, taskId, taskTitle, t
   const [reportLookupComplete, setReportLookupComplete] = useState(false);
   const [activeReportAction, setActiveReportAction] = useState<'edit' | 'delete' | null>(null);
   const [isReportActionLoading, setIsReportActionLoading] = useState(false);
-  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const populateFormFromReport = React.useCallback((report: DeptWorkReportItem) => {
     setTitle(report.task_name || taskTitle || '');
@@ -176,39 +166,6 @@ export default function XemBaoCaoModal({ isOpen, projectId, taskId, taskTitle, t
       NotificationExtension.Success('Đã xóa báo cáo.');
     } catch (error) {
       NotificationExtension.Fails(error instanceof Error ? error.message : 'Không thể xóa báo cáo.');
-    } finally {
-      setIsReportActionLoading(false);
-    }
-  };
-
-  const handleAttachmentSelection = async (files: File[]) => {
-    if (!files.length) return;
-    try {
-      const newAttachments = await Promise.all(files.map(async (file) => ({
-        name: file.name,
-        url: await readImageAsDataUrl(file),
-      })));
-      if (previousReports.length > 0) {
-        const report = previousReports[0];
-        const reportId = report.id || report.DeptWorkReport_id || report._id;
-        if (!reportId) throw new Error('Không tìm thấy ID báo cáo để lưu ảnh.');
-        const oldUrls = Array.isArray(report.photo_urls)
-          ? report.photo_urls
-          : typeof report.photo_urls === 'string' && report.photo_urls.trim()
-            ? (() => { try { const parsed: unknown = JSON.parse(report.photo_urls as string); return Array.isArray(parsed) ? parsed.filter((url): url is string => typeof url === 'string') : [report.photo_urls as string]; } catch { return (report.photo_urls as string).split(',').map((url) => url.trim()).filter(Boolean); } })()
-            : [];
-        setIsReportActionLoading(true);
-        const photoUrls = JSON.stringify([...oldUrls, ...newAttachments.map((item) => item.url)]);
-        await updateDeptWorkReport(String(reportId), { photo_urls: photoUrls });
-        await refreshReports();
-        await onReportCreated?.();
-        setAttachments((current) => [...current, ...newAttachments]);
-        NotificationExtension.Success('Đã tải ảnh lên báo cáo.');
-      } else {
-        setAttachments((current) => [...current, ...newAttachments]);
-      }
-    } catch (error) {
-      NotificationExtension.Fails(error instanceof Error ? error.message : 'Không thể tải ảnh lên báo cáo.');
     } finally {
       setIsReportActionLoading(false);
     }
@@ -322,7 +279,7 @@ export default function XemBaoCaoModal({ isOpen, projectId, taskId, taskTitle, t
 
   return (
     <div className="fixed inset-0 z-[60] flex items-center justify-center overflow-y-auto bg-slate-950/60 p-2 sm:p-3">
-      <style>{`.field-control{margin-top:3px;width:100%;height:24px;border-radius:4px;border:1px solid rgba(148,163,184,.28);background:#fff;padding:0 7px;font-size:11px;color:#334155;outline:none}.field-control:focus{border-color:#64748b;box-shadow:0 0 0 1px rgba(100,116,139,.15)}.field-control[readonly]{pointer-events:none;user-select:none}`}</style>
+      <style>{`.field-control{margin-top:3px;width:100%;height:24px;border-radius:4px;border:1px solid rgba(148,163,184,.28);background:#fff;padding:0 7px;font-size:11px;color:#334155;outline:none}.field-control:focus{border-color:#64748b;box-shadow:0 0 0 1px rgba(100,116,139,.15)}.field-control[readonly],input[readonly]:not([type=file]){caret-color:transparent}`}</style>
       <div className="flex max-h-[calc(100dvh-1rem)] w-full max-w-[680px] flex-col overflow-hidden rounded-lg border border-slate-200 bg-[#f5f8fc] shadow-2xl sm:max-h-[calc(100dvh-1.5rem)]">
         <div className="flex shrink-0 items-start justify-between px-3 pb-1 pt-2.5 sm:px-4">
           <div className="min-w-0 pr-2">
@@ -373,14 +330,14 @@ export default function XemBaoCaoModal({ isOpen, projectId, taskId, taskTitle, t
               </Field>
               <div className="sm:col-span-2 grid grid-cols-2 sm:grid-cols-4 gap-1.5">
                 <Field label="SL DK+DP" tone="gray"><input value={slDkDp} readOnly className="field-control" /></Field>
-                <Field label="SL TT" required tone="green"><input value={slTt} readOnly tabIndex={-1} className="field-control cursor-default" /></Field>
+                <Field label="SL TT" required tone="green"><input value={slTt} readOnly tabIndex={-1} onFocus={(event) => event.currentTarget.blur()} className="field-control cursor-default" /></Field>
                 <Field label="Giờ DK" tone="gray"><input value={plannedHours} readOnly className="field-control" /></Field>
-                <Field label="Giờ TT" required tone="yellow"><input value={actualHours} readOnly tabIndex={-1} className="field-control cursor-default" /></Field>
+                <Field label="Giờ TT" required tone="yellow"><input value={actualHours} readOnly tabIndex={-1} onFocus={(event) => event.currentTarget.blur()} className="field-control cursor-default" /></Field>
               </div>
               <div className="sm:col-span-2 grid grid-cols-2 sm:grid-cols-4 gap-1.5">
                 <Field label="Bắt đầu" required tone="blue"><input value={startDate} readOnly className="field-control" /></Field>
                 <Field label="Kết thúc" required tone="blue"><input value={endDate} readOnly className="field-control" /></Field>
-                <Field label="%HT trong ngày" required tone="purple"><input value={dailyPercent} readOnly tabIndex={-1} className="field-control cursor-default" /></Field>
+                <Field label="%HT trong ngày" required tone="purple"><input value={dailyPercent} readOnly tabIndex={-1} onFocus={(event) => event.currentTarget.blur()} className="field-control cursor-default" /></Field>
                 <Field label="% HT Lũy tiến" tone="purple"><input value={`${Math.min(100, Math.max(0, Number(dailyPercent) || 0))}%`} readOnly className="field-control text-center" /></Field>
               </div>
             </div>
@@ -396,50 +353,22 @@ export default function XemBaoCaoModal({ isOpen, projectId, taskId, taskTitle, t
 
             <div className="mt-2 rounded-md border border-[#ff9ba2] bg-[#fff2f3] p-2">
               <label className="block text-[10px] font-semibold text-[#d9485f]">Đánh giá chất lượng &amp; tiến độ</label>
-              <input value={evaluation} readOnly tabIndex={-1} placeholder="Đánh giá..." className="pointer-events-none mt-1 w-full cursor-default rounded-md border border-[#ffb8bd] bg-[#fff8f8] px-2 py-1.5 text-[11px] outline-none placeholder:text-slate-400" />
+              <input value={evaluation} readOnly tabIndex={-1} onFocus={(event) => event.currentTarget.blur()} placeholder="Đánh giá..." className="mt-1 w-full cursor-default rounded-md border border-[#ffb8bd] bg-[#fff8f8] px-2 py-1.5 text-[11px] outline-none placeholder:text-slate-400" />
             </div>
 
             <div className="mt-2 rounded-md border border-slate-300 bg-slate-50 p-2">
               <label className="block text-[10px] font-semibold text-slate-600">Ghi chú</label>
-              <input value={note} readOnly tabIndex={-1} placeholder="Ghi chú..." className="pointer-events-none mt-1 w-full cursor-default rounded-md border border-slate-300 bg-white px-2 py-1.5 text-[11px] outline-none placeholder:text-slate-400" />
+              <input value={note} readOnly tabIndex={-1} onFocus={(event) => event.currentTarget.blur()} placeholder="Ghi chú..." className="mt-1 w-full cursor-default rounded-md border border-slate-300 bg-white px-2 py-1.5 text-[11px] outline-none placeholder:text-slate-400" />
             </div>
 
             <div className="mt-2">
               <p className="text-[10px] font-semibold text-slate-700">Ảnh đính kèm</p>
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept="image/*"
-                multiple
-                className="hidden"
-                onChange={(e) => {
-                  const files = Array.from(e.target.files || []);
-                  void handleAttachmentSelection(files);
-                  e.target.value = '';
-                }}
-              />
               <div className="mt-1 flex flex-wrap items-center gap-2">
                 {attachments.map((img, idx) => (
                   <div key={`${img.name}-${idx}`} className="relative h-16 w-16 rounded-md border border-slate-200 overflow-hidden bg-white">
                     <img src={img.url} alt={img.name} className="h-full w-full object-cover" />
-                    <button
-                      type="button"
-                      onClick={() => setAttachments((prev) => prev.filter((_, i) => i !== idx))}
-                      className="absolute top-0.5 right-0.5 rounded-full bg-slate-900/60 p-0.5 text-white hover:bg-slate-900 cursor-pointer"
-                      aria-label="Xóa ảnh"
-                    >
-                      <IconX size={10} />
-                    </button>
                   </div>
                 ))}
-                <button
-                  type="button"
-                  onClick={() => !isReportActionLoading && fileInputRef.current?.click()}
-                  disabled={isReportActionLoading}
-                  className="flex h-16 w-16 flex-col items-center justify-center gap-1 rounded-md border border-dashed border-slate-300 bg-white text-[10px] text-slate-500 hover:bg-slate-50 disabled:opacity-50 cursor-pointer"
-                >
-                  <IconPhotoPlus size={16} />{isReportActionLoading ? 'Đang tải' : 'Thêm ảnh'}
-                </button>
               </div>
             </div>
           </section>

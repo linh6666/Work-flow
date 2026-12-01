@@ -28,7 +28,7 @@ export interface CreateWorkReportPayload {
   task_notes?: string;
 }
 
-export async function createWorkReport(payload: CreateWorkReportPayload): Promise<any> {
+export async function createWorkReport(payload: CreateWorkReportPayload): Promise<unknown> {
   const url = `${BASE_API_FASTAPI}/api/v1/entities/DeptWorkReport`;
 
   const res = await fetch(url, {
@@ -38,9 +38,9 @@ export async function createWorkReport(payload: CreateWorkReportPayload): Promis
   });
 
   if (!res.ok) {
-    const err = await res.json().catch(() => ({}));
+    const err = (await res.json().catch(() => ({}))) as { detail?: string | { msg?: string }[]; message?: string };
     const msg = Array.isArray(err?.detail)
-      ? err.detail.map((d: any) => d.msg || d).join(", ")
+      ? err.detail.map((d) => d.msg || "").join(", ")
       : err?.detail || err?.message || `Lỗi ${res.status}`;
     throw new Error(msg);
   }
@@ -52,7 +52,15 @@ export interface DeptWorkReportItem {
   id?: string;
   project_id?: string;
   task_uid?: string;
-  [key: string]: any;
+  report_datetime?: string;
+  actual_hours?: number | string;
+  reporter_name?: string;
+  task_assignee?: string;
+  quantity_done?: number | string;
+  task_progress?: number | string;
+  status?: string;
+  description?: string;
+  quality_rating?: string;
 }
 
 /** Fetch project reports to count records by task_uid. */

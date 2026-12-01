@@ -63,6 +63,32 @@ interface ChiTietBaoCaoPhongBanProps {
   onBackToProjectList?: () => void;
 }
 
+interface ApiTaskData {
+  assignee?: string;
+  assignees?: string[];
+  planned_hours?: number | string;
+  plannedHours?: number | string;
+  actual_hours?: number | string | null;
+  actualHours?: number | string | null;
+  start_date?: string;
+  date?: string;
+  end_date?: string;
+  deadline?: string;
+  task_uid?: string;
+  id?: string;
+  name?: string;
+  title?: string;
+  status?: string;
+  qty_real?: number | string;
+  klDk?: number | string;
+  qty_backup?: number | string;
+  klDp?: number | string;
+  rowTheme?: 'blue' | 'gold';
+  group?: string;
+  progress?: number | string;
+  notes?: string | null;
+  note?: string;
+}
 export interface ReportTask {
   id: string;
   code?: string;
@@ -94,7 +120,7 @@ export default function ChiTietBaoCaoPhongBan({
   onBackToProjectList,
 }: ChiTietBaoCaoPhongBanProps) {
   // Adapter chuẩn hóa dữ liệu công việc từ API sang cấu trúc ReportTask của bảng
-  const mapApiTaskToReportTask = (apiTask: any, index: number): ReportTask => {
+  const mapApiTaskToReportTask = (apiTask: ApiTaskData, index: number): ReportTask => {
     const rawAssignee = apiTask.assignee || '';
     const assigneesList = rawAssignee.includes(',')
       ? rawAssignee.split(',').map((s: string) => s.trim()).filter(Boolean)
@@ -152,7 +178,7 @@ export default function ChiTietBaoCaoPhongBan({
     }
 
     try {
-      let rawData: any = null;
+      let rawData: unknown = null;
       if (tasksJson.startsWith('http')) {
         // Link JSON lưu trên cloud CDN
         const res = await fetch(tasksJson);
@@ -163,7 +189,7 @@ export default function ChiTietBaoCaoPhongBan({
         rawData = JSON.parse(tasksJson);
       }
       if (Array.isArray(rawData)) {
-        const mapped = rawData.map(mapApiTaskToReportTask);
+        const mapped = rawData.map((task, index) => mapApiTaskToReportTask(task as ApiTaskData, index));
         tasksCacheRef.current.set(tasksJson, mapped);
         return mapped;
       }
@@ -228,9 +254,6 @@ export default function ChiTietBaoCaoPhongBan({
     }
   }, [projectId]);
 
-  useEffect(() => {
-    void refreshWorkReportCounts();
-  }, [refreshWorkReportCounts]);
   const [loadingData, setLoadingData] = useState<boolean>(false);
   const [savingData, setSavingData] = useState<boolean>(false);
 
@@ -239,6 +262,7 @@ export default function ChiTietBaoCaoPhongBan({
 
     const loadTasks = async () => {
       setLoadingData(true);
+      void refreshWorkReportCounts();
       try {
         let tasksStr = department.rawForm?.tasks_json;
         let recordId = department.rawForm?.id || null;
@@ -278,13 +302,13 @@ export default function ChiTietBaoCaoPhongBan({
     return () => {
       isMounted = false;
     };
-  }, [projectId, department.name]);
+  }, [projectId, department.name, refreshWorkReportCounts]);
 
   // Hàm đồng bộ và lưu danh sách công việc xuống API
   const saveTasksToApi = async (tasks: ReportTask[]) => {
     try {
       const apiPayloadTasks = tasks.map((r) => {
-        let plannedHoursNum = typeof r.plannedHours === 'number'
+        const plannedHoursNum = typeof r.plannedHours === 'number'
           ? r.plannedHours
           : (parseInt(String(r.plannedHours).replace(/[^\d]/g, '')) || 1);
 
@@ -355,9 +379,9 @@ export default function ChiTietBaoCaoPhongBan({
     try {
       await saveTasksToApi(reportRows);
       NotificationExtension.Success('Đã lưu báo cáo công việc phòng ban thành công!');
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Report save failed:', err);
-      NotificationExtension.Fails(err.message || 'Lưu báo cáo thất bại, vui lòng thử lại.');
+      NotificationExtension.Fails(err instanceof Error ? err.message : 'Report save failed.');
     } finally {
       setSavingData(false);
     }
@@ -573,6 +597,7 @@ export default function ChiTietBaoCaoPhongBan({
 
       <div className="min-w-[1250px] flex-1 flex flex-col min-h-0 space-y-2.5">
         <XemBaoCaoModal
+          key={activeModal?.type === 'view' ? (activeModal.taskId ?? 'view') : 'closed'}
           isOpen={activeModal?.type === 'view'}
           projectId={projectId}
           taskId={selectedTask?.id}

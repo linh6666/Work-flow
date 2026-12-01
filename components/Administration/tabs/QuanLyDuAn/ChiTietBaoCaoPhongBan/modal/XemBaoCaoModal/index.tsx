@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { IconCalendar, IconHistory, IconPhotoPlus, IconX } from '@tabler/icons-react';
 import { getTaskById } from '@/api/apiGetTask';
-import { createWorkReport } from '@/api/apiWorkReport';
+import { createWorkReport, getDeptWorkReports, DeptWorkReportItem } from '@/api/apiWorkReport';
 import { NotificationExtension } from '@/common/extension/NotificationExtension';
 
 export interface XemBaoCaoModalProps {
@@ -26,6 +26,20 @@ export interface XemBaoCaoModalProps {
   onReportCreated?: () => Promise<void> | void;
 }
 
+function formatReportTimestamp(value?: string): string {
+  if (!value) return '-';
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? value : date.toLocaleString('vi-VN');
+}
+function getCurrentReportTimestamp(): string {
+  const now = new Date();
+  const dd = String(now.getDate()).padStart(2, '0');
+  const mm = String(now.getMonth() + 1).padStart(2, '0');
+  const yyyy = now.getFullYear();
+  const hh = String(now.getHours()).padStart(2, '0');
+  const min = String(now.getMinutes()).padStart(2, '0');
+  return `${dd}/${mm}/${yyyy} ${hh}:${min}`;
+}
 function formatDateWithTime(val: string | undefined, defaultTime: string): string {
   if (!val || val === '—') return '';
   const trimmed = val.trim();
@@ -36,42 +50,31 @@ function formatDateWithTime(val: string | undefined, defaultTime: string): strin
 }
 
 export default function XemBaoCaoModal({ isOpen, projectId, taskId, taskTitle, taskData, onClose, onReportCreated }: XemBaoCaoModalProps) {
-  const [title, setTitle] = useState(taskTitle);
-  const [status, setStatus] = useState('');
-  const [assignee, setAssignee] = useState('');
-  const [plannedHours, setPlannedHours] = useState('');
-  const [actualHours, setActualHours] = useState('');
-  const [slDkDp, setSlDkDp] = useState('');
-  const [slTt, setSlTt] = useState('');
-  const [startDate, setStartDate] = useState('');
-  const [endDate, setEndDate] = useState('');
+  const [title, setTitle] = useState(taskTitle || '');
+  const [status, setStatus] = useState(taskData?.status || '');
+  const [assignee, setAssignee] = useState(taskData?.assignee || '');
+  const [plannedHours, setPlannedHours] = useState(taskData?.plannedHours !== undefined ? String(taskData.plannedHours).replace(/h$/i, '') : '');
+  const [actualHours, setActualHours] = useState(taskData?.actualHours !== undefined ? String(taskData.actualHours).replace(/h$/i, '') : '');
+  const initialDkDp = (Number(taskData?.klDk) || 0) + (Number(taskData?.klDp) || 0);
+  const [slDkDp, setSlDkDp] = useState(taskData ? String(initialDkDp) : '');
+  const [slTt, setSlTt] = useState(taskData?.klTt !== undefined ? String(taskData.klTt) : '');
+  const [startDate, setStartDate] = useState(formatDateWithTime(taskData?.date, '08:00'));
+  const [endDate, setEndDate] = useState(formatDateWithTime(taskData?.deadline, '17:30'));
   const [dailyPercent, setDailyPercent] = useState('0');
-  const [reportTimestamp, setReportTimestamp] = useState('');
+  const [reportTimestamp] = useState(getCurrentReportTimestamp);
   const [evaluation, setEvaluation] = useState('');
   const [note, setNote] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [attachments, setAttachments] = useState<{ name: string; url: string }[]>([]);
+  const [reportHistory, setReportHistory] = useState<{ taskId: string; reports: DeptWorkReportItem[]; error?: string } | null>(null);
+  const historyIsCurrent = !!taskId && reportHistory?.taskId === taskId;
+  const previousReports = historyIsCurrent ? reportHistory.reports : [];
+  const loadingPreviousReports = isOpen && !!projectId && !!taskId && !historyIsCurrent;
+  const reportLoadError = historyIsCurrent ? reportHistory.error || '' : '';
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (!isOpen) return;
-    setTitle(taskTitle || '');
-    setStatus(taskData?.status || '');
-    setAssignee(taskData?.assignee || '');
-    setPlannedHours(taskData?.plannedHours !== undefined ? String(taskData.plannedHours).replace(/h$/i, '') : '');
-    setActualHours(taskData?.actualHours !== undefined ? String(taskData.actualHours).replace(/h$/i, '') : '');
-    const dkDp = (Number(taskData?.klDk) || 0) + (Number(taskData?.klDp) || 0);
-    setSlDkDp(taskData ? String(dkDp) : '');
-    setSlTt(taskData?.klTt !== undefined ? String(taskData.klTt) : '');
-    setStartDate(formatDateWithTime(taskData?.date, '08:00'));
-    setEndDate(formatDateWithTime(taskData?.deadline, '17:30'));
-    const now = new Date();
-    const dd = String(now.getDate()).padStart(2, '0');
-    const mm = String(now.getMonth() + 1).padStart(2, '0');
-    const yyyy = now.getFullYear();
-    const hh = String(now.getHours()).padStart(2, '0');
-    const min = String(now.getMinutes()).padStart(2, '0');
-    setReportTimestamp(`${dd}/${mm}/${yyyy} ${hh}:${min}`);
 
     const isBackendId =
       !!taskId &&
@@ -100,6 +103,32 @@ export default function XemBaoCaoModal({ isOpen, projectId, taskId, taskTitle, t
     };
   }, [isOpen, taskId, taskTitle]);
 
+
+  useEffect(() => {
+    if (!isOpen || !projectId || !taskId) return;
+
+    let cancelled = false;
+    getDeptWorkReports(projectId)
+      .then((reports) => {
+        if (cancelled) return;
+        const taskReports = reports
+          .filter((report) => String(report.task_uid || '') === taskId)
+          .sort((a, b) => Date.parse(String(b.report_datetime || '')) - Date.parse(String(a.report_datetime || '')));
+        setReportHistory({ taskId, reports: taskReports });
+      })
+      .catch((error: unknown) => {
+        if (cancelled) return;
+        setReportHistory({
+          taskId,
+          reports: [],
+          error: error instanceof Error ? error.message : 'Could not load reports.',
+        });
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen, projectId, taskId]);
   const handleSubmitReport = async () => {
     if (isSubmitting) return;
     setIsSubmitting(true);
@@ -131,8 +160,8 @@ export default function XemBaoCaoModal({ isOpen, projectId, taskId, taskTitle, t
       await onReportCreated?.();
       NotificationExtension.Success('Gửi báo cáo thành công!');
       onClose();
-    } catch (err: any) {
-      NotificationExtension.Fails(err?.message || 'Gửi báo cáo thất bại!');
+    } catch (err: unknown) {
+      NotificationExtension.Fails(err instanceof Error ? err.message : 'Report submit failed.');
     } finally {
       setIsSubmitting(false);
     }
@@ -167,6 +196,38 @@ export default function XemBaoCaoModal({ isOpen, projectId, taskId, taskTitle, t
             <Summary label="Tổng KL đã thực hiện" value={slTt} tone="green" />
           </div>
 
+          <section className="rounded-md border border-slate-200 bg-white p-2.5 sm:p-3">
+            <div className="mb-2 flex items-center justify-between">
+              <h4 className="text-xs font-bold text-slate-700">Danh s&#225;ch b&#225;o c&#225;o</h4>
+              <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600">{previousReports.length}</span>
+            </div>
+            {loadingPreviousReports ? (
+              <p className="py-3 text-center text-[10px] text-slate-500">&#272;ang t&#7843;i danh s&#225;ch...</p>
+            ) : reportLoadError ? (
+              <p className="py-3 text-center text-[10px] text-rose-600">{reportLoadError}</p>
+            ) : previousReports.length === 0 ? (
+              <p className="py-3 text-center text-[10px] text-slate-500">Ch&#432;a c&#243; b&#225;o c&#225;o n&#224;o cho c&#244;ng vi&#7879;c n&#224;y.</p>
+            ) : (
+              <div className="space-y-2">
+                {previousReports.map((report, index) => (
+                  <article key={report.id || `${report.task_uid}-${report.report_datetime}-${index}`} className="rounded-md border border-slate-200 bg-slate-50 p-2">
+                    <div className="flex flex-wrap items-center justify-between gap-1">
+                      <span className="text-[10px] font-bold text-slate-700">{report.reporter_name || report.task_assignee || '-'}</span>
+                      <span className="text-[10px] text-slate-500">{formatReportTimestamp(report.report_datetime)}</span>
+                    </div>
+                    <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-[10px] text-slate-600">
+                      <span>Gi&#7901; TT: {report.actual_hours ?? 0}h</span>
+                      <span>SL TT: {report.quantity_done ?? 0}</span>
+                      <span>%HT: {report.task_progress ?? 0}%</span>
+                      {report.status && <span>{report.status}</span>}
+                    </div>
+                    {report.description && <p className="mt-1 whitespace-pre-wrap text-[10px] text-slate-600">{report.description}</p>}
+                    {report.quality_rating && <p className="mt-1 text-[10px] text-slate-500">{report.quality_rating}</p>}
+                  </article>
+                ))}
+              </div>
+            )}
+          </section>
           <section className="rounded-md border border-slate-200 bg-[#f8fafc] p-2.5 sm:p-3">
             <h4 className="text-xs font-bold text-slate-700">Cập nhật báo cáo thực tế</h4>
             <p className="mt-1 text-[10px] text-slate-500">Các ô màu là nội dung cần báo cáo. Ô xám là thông tin kế hoạch (chỉ xem).</p>

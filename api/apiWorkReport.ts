@@ -66,8 +66,11 @@ export interface DeptWorkReportItem {
   task_name?: string;
   task_status?: string;
   task_planned_hours?: number | string;
+  task_planned_quantity?: number | string;
+  quantity_planned?: number | string;
   task_start_date?: string;
   task_end_date?: string;
+  task_notes?: string;
   photo_urls?: string | string[];
 }
 
@@ -107,4 +110,28 @@ export async function getDeptWorkReportById(id: string): Promise<DeptWorkReportI
 
   const data = await res.json();
   return (data?.data && typeof data.data === "object" ? data.data : data?.item || data) as DeptWorkReportItem;
+}
+
+export async function updateDeptWorkReport(id: string, payload: Partial<CreateWorkReportPayload>): Promise<unknown> {
+  const res = await fetch(`${BASE_API_FASTAPI}/api/v1/entities/DeptWorkReport/${encodeURIComponent(id)}`, {
+    method: "PUT",
+    headers: getTaskHeaders(),
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) {
+    const error = await res.json().catch(() => ({}));
+    throw new Error(error?.detail || error?.message || `Không thể cập nhật báo cáo (HTTP ${res.status})`);
+  }
+  return res.json().catch(() => null);
+}
+
+export async function deleteDeptWorkReport(id: string): Promise<void> {
+  const res = await fetch(`${BASE_API_FASTAPI}/api/v1/entities/DeptWorkReport/${encodeURIComponent(id)}`, {
+    method: "DELETE",
+    headers: getTaskHeaders(),
+  });
+  if (!res.ok) {
+    const error = await res.json().catch(() => ({}));
+    throw new Error(error?.detail || error?.message || `Không thể xóa báo cáo (HTTP ${res.status})`);
+  }
 }

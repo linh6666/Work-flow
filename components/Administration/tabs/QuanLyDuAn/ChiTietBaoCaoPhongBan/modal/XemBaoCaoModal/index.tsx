@@ -3,8 +3,10 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { IconCalendar, IconHistory, IconPhotoPlus, IconX, IconPencil, IconTrash } from '@tabler/icons-react';
 import { getTaskById } from '@/api/apiGetTask';
-import { createWorkReport, getDeptWorkReports, getDeptWorkReportById, DeptWorkReportItem } from '@/api/apiWorkReport';
+import { createWorkReport, deleteDeptWorkReport, getDeptWorkReports, getDeptWorkReportById, DeptWorkReportItem, updateDeptWorkReport } from '@/api/apiWorkReport';
 import { NotificationExtension } from '@/common/extension/NotificationExtension';
+import SuaBaoCaoModal from './SuaBaoCaoModal';
+import XoaBaoCaoModal from './XoaBaoCaoModal';
 
 export interface XemBaoCaoModalProps {
   isOpen: boolean;
@@ -18,6 +20,8 @@ export interface XemBaoCaoModalProps {
     actualHours?: string | number;
     klDk?: string | number;
     klDp?: string | number;
+    qtyReal?: string | number;
+    qtyBackup?: string | number;
     klTt?: string | number;
     date?: string;
     deadline?: string;
@@ -48,16 +52,29 @@ function formatDateWithTime(val: string | undefined, defaultTime: string): strin
   if (iso) return `${iso[3]}/${iso[2]}/${iso[1]} ${defaultTime}`;
   return `${trimmed} ${defaultTime}`;
 }
+function formatInputNumber(value: string | number | undefined): string {
+  if (value === undefined || value === '') return '';
+  const number = Number(value);
+  return Number.isFinite(number) ? String(number) : String(value);
+}
+function readImageAsDataUrl(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => typeof reader.result === 'string' ? resolve(reader.result) : reject(new Error('Không đọc được ảnh đã chọn.'));
+    reader.onerror = () => reject(new Error('Không đọc được ảnh đã chọn.'));
+    reader.readAsDataURL(file);
+  });
+}
 
 export default function XemBaoCaoModal({ isOpen, projectId, taskId, taskTitle, taskData, onClose, onReportCreated }: XemBaoCaoModalProps) {
   const [title, setTitle] = useState(taskTitle || '');
   const [status, setStatus] = useState(taskData?.status || '');
   const [assignee, setAssignee] = useState(taskData?.assignee || '');
-  const [plannedHours, setPlannedHours] = useState(taskData?.plannedHours !== undefined ? String(taskData.plannedHours).replace(/h$/i, '') : '');
-  const [actualHours, setActualHours] = useState(taskData?.actualHours !== undefined ? String(taskData.actualHours).replace(/h$/i, '') : '');
+  const [plannedHours, setPlannedHours] = useState(taskData?.plannedHours !== undefined ? formatInputNumber(String(taskData.plannedHours).replace(/h$/i, '')) : '');
+  const [actualHours, setActualHours] = useState(taskData?.actualHours !== undefined ? formatInputNumber(String(taskData.actualHours).replace(/h$/i, '')) : '');
   const initialDkDp = (Number(taskData?.klDk) || 0) + (Number(taskData?.klDp) || 0);
   const [slDkDp, setSlDkDp] = useState(taskData ? String(initialDkDp) : '');
-  const [slTt, setSlTt] = useState(taskData?.klTt !== undefined ? String(taskData.klTt) : '');
+  const [slTt, setSlTt] = useState(taskData?.klTt !== undefined ? formatInputNumber(taskData.klTt) : '');
   const [startDate, setStartDate] = useState(formatDateWithTime(taskData?.date, '08:00'));
   const [endDate, setEndDate] = useState(formatDateWithTime(taskData?.deadline, '17:30'));
   const [dailyPercent, setDailyPercent] = useState('0');
@@ -67,18 +84,21 @@ export default function XemBaoCaoModal({ isOpen, projectId, taskId, taskTitle, t
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [attachments, setAttachments] = useState<{ name: string; url: string }[]>([]);
   const [previousReports, setPreviousReports] = useState<DeptWorkReportItem[]>([]);
+  const [reportLookupComplete, setReportLookupComplete] = useState(false);
+  const [activeReportAction, setActiveReportAction] = useState<'edit' | 'delete' | null>(null);
+  const [isReportActionLoading, setIsReportActionLoading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const populateFormFromReport = React.useCallback((report: DeptWorkReportItem) => {
     setTitle(report.task_name || taskTitle || '');
     setStatus(report.task_status || taskData?.status || '');
     setAssignee(report.task_assignee || report.reporter_name || taskData?.assignee || '');
-    if (report.task_planned_hours !== undefined) setPlannedHours(String(report.task_planned_hours));
-    if (report.actual_hours !== undefined) setActualHours(String(report.actual_hours));
-    if (report.quantity_done !== undefined) setSlTt(String(report.quantity_done));
+    if (report.task_planned_hours !== undefined) setPlannedHours(formatInputNumber(report.task_planned_hours));
+    if (report.actual_hours !== undefined) setActualHours(formatInputNumber(report.actual_hours));
+    if (report.quantity_done !== undefined) setSlTt(formatInputNumber(report.quantity_done));
     setStartDate(formatDateWithTime(report.task_start_date || taskData?.date, '08:00'));
     setEndDate(formatDateWithTime(report.task_end_date || taskData?.deadline, '17:30'));
-    if (report.task_progress !== undefined) setDailyPercent(String(report.task_progress));
+    if (report.task_progress !== undefined) setDailyPercent(formatInputNumber(report.task_progress));
     if (report.report_datetime) setReportTimestamp(formatReportTimestamp(report.report_datetime));
     setEvaluation(report.quality_rating || '');
     setNote(report.description || '');
@@ -99,6 +119,101 @@ export default function XemBaoCaoModal({ isOpen, projectId, taskId, taskTitle, t
     setAttachments(photoUrls.map((url, index) => ({ name: `Image ${index + 1}`, url })));
   }, [taskData, taskTitle]);
 
+  const refreshReports = React.useCallback(async () => {
+    if (!projectId || !taskId) return;
+    const reports = await getDeptWorkReports(projectId);
+    const taskReports = reports
+      .filter((report) => String(report.task_uid || '') === taskId)
+      .sort((a, b) => Date.parse(String(b.report_datetime || '')) - Date.parse(String(a.report_datetime || '')));
+    const detailedReports = await Promise.all(taskReports.map(async (report) => {
+      const id = report.id || report.DeptWorkReport_id || report._id;
+      if (!id) return report;
+      try {
+        return { ...report, ...await getDeptWorkReportById(String(id)) };
+      } catch (error) {
+        console.warn('Could not load report details:', error);
+        return report;
+      }
+    }));
+    setPreviousReports(detailedReports);
+    if (detailedReports[0]) populateFormFromReport(detailedReports[0]);
+    return detailedReports;
+  }, [projectId, taskId, populateFormFromReport]);
+
+  const handleSaveReportChanges = async (report: DeptWorkReportItem, values: { actual_hours: number; quantity_done: number; task_progress: number; quality_rating: string; description: string; task_notes: string; photo_urls: string }) => {
+    const reportId = report?.id || report?.DeptWorkReport_id || report?._id;
+    if (!reportId) {
+      NotificationExtension.Fails('Không tìm thấy ID báo cáo để cập nhật.');
+      return;
+    }
+    setIsReportActionLoading(true);
+    try {
+      await updateDeptWorkReport(String(reportId), values);
+      await refreshReports();
+      await onReportCreated?.();
+      setActiveReportAction(null);
+      NotificationExtension.Success('Đã cập nhật báo cáo.');
+    } catch (error) {
+      NotificationExtension.Fails(error instanceof Error ? error.message : 'Không thể cập nhật báo cáo.');
+    } finally {
+      setIsReportActionLoading(false);
+    }
+  };
+
+  const handleDeleteReport = async () => {
+    const report = previousReports[0];
+    const reportId = report?.id || report?.DeptWorkReport_id || report?._id;
+    if (!reportId) {
+      NotificationExtension.Fails('Không tìm thấy ID báo cáo để xóa.');
+      return;
+    }
+    setIsReportActionLoading(true);
+    try {
+      await deleteDeptWorkReport(String(reportId));
+      const remaining = await refreshReports();
+      if (!remaining?.length) setActiveReportAction(null);
+      await onReportCreated?.();
+      NotificationExtension.Success('Đã xóa báo cáo.');
+    } catch (error) {
+      NotificationExtension.Fails(error instanceof Error ? error.message : 'Không thể xóa báo cáo.');
+    } finally {
+      setIsReportActionLoading(false);
+    }
+  };
+
+  const handleAttachmentSelection = async (files: File[]) => {
+    if (!files.length) return;
+    try {
+      const newAttachments = await Promise.all(files.map(async (file) => ({
+        name: file.name,
+        url: await readImageAsDataUrl(file),
+      })));
+      if (previousReports.length > 0) {
+        const report = previousReports[0];
+        const reportId = report.id || report.DeptWorkReport_id || report._id;
+        if (!reportId) throw new Error('Không tìm thấy ID báo cáo để lưu ảnh.');
+        const oldUrls = Array.isArray(report.photo_urls)
+          ? report.photo_urls
+          : typeof report.photo_urls === 'string' && report.photo_urls.trim()
+            ? (() => { try { const parsed: unknown = JSON.parse(report.photo_urls as string); return Array.isArray(parsed) ? parsed.filter((url): url is string => typeof url === 'string') : [report.photo_urls as string]; } catch { return (report.photo_urls as string).split(',').map((url) => url.trim()).filter(Boolean); } })()
+            : [];
+        setIsReportActionLoading(true);
+        const photoUrls = JSON.stringify([...oldUrls, ...newAttachments.map((item) => item.url)]);
+        await updateDeptWorkReport(String(reportId), { photo_urls: photoUrls });
+        await refreshReports();
+        await onReportCreated?.();
+        setAttachments((current) => [...current, ...newAttachments]);
+        NotificationExtension.Success('Đã tải ảnh lên báo cáo.');
+      } else {
+        setAttachments((current) => [...current, ...newAttachments]);
+      }
+    } catch (error) {
+      NotificationExtension.Fails(error instanceof Error ? error.message : 'Không thể tải ảnh lên báo cáo.');
+    } finally {
+      setIsReportActionLoading(false);
+    }
+  };
+
   useEffect(() => {
     if (!isOpen) return;
 
@@ -114,12 +229,12 @@ export default function XemBaoCaoModal({ isOpen, projectId, taskId, taskTitle, t
       if (data.title || data.name) setTitle(data.title || data.name || taskTitle);
       if (data.status) setStatus(data.status);
       if (data.assignee_name || data.assignee) setAssignee(data.assignee_name || data.assignee || '');
-      if (data.planned_hours !== undefined) setPlannedHours(String(data.planned_hours));
-      if (data.actual_hours !== undefined) setActualHours(String(data.actual_hours));
+      if (data.planned_hours !== undefined) setPlannedHours(formatInputNumber(data.planned_hours));
+      if (data.actual_hours !== undefined) setActualHours(formatInputNumber(data.actual_hours));
       if (data.kl_dk !== undefined || data.kl_dp !== undefined) {
         setSlDkDp(String((Number(data.kl_dk) || 0) + (Number(data.kl_dp) || 0)));
       }
-      if (data.kl_tt !== undefined) setSlTt(String(data.kl_tt));
+      if (data.kl_tt !== undefined) setSlTt(formatInputNumber(data.kl_tt));
       if (data.start_date) setStartDate(formatDateWithTime(data.start_date, '08:00'));
       if (data.end_date || data.deadline) setEndDate(formatDateWithTime(data.end_date || data.deadline, '17:30'));
     });
@@ -156,6 +271,9 @@ export default function XemBaoCaoModal({ isOpen, projectId, taskId, taskTitle, t
       .catch((error: unknown) => {
         if (cancelled) return;
         console.error('Could not load reports:', error);
+      })
+      .finally(() => {
+        if (!cancelled) setReportLookupComplete(true);
       });
 
     return () => {
@@ -204,7 +322,7 @@ export default function XemBaoCaoModal({ isOpen, projectId, taskId, taskTitle, t
 
   return (
     <div className="fixed inset-0 z-[60] flex items-center justify-center overflow-y-auto bg-slate-950/60 p-2 sm:p-3">
-      <style>{`.field-control{margin-top:3px;width:100%;height:24px;border-radius:4px;border:1px solid rgba(148,163,184,.28);background:#fff;padding:0 7px;font-size:11px;color:#334155;outline:none}.field-control:focus{border-color:#64748b;box-shadow:0 0 0 1px rgba(100,116,139,.15)}`}</style>
+      <style>{`.field-control{margin-top:3px;width:100%;height:24px;border-radius:4px;border:1px solid rgba(148,163,184,.28);background:#fff;padding:0 7px;font-size:11px;color:#334155;outline:none}.field-control:focus{border-color:#64748b;box-shadow:0 0 0 1px rgba(100,116,139,.15)}.field-control[readonly]{pointer-events:none;user-select:none}`}</style>
       <div className="flex max-h-[calc(100dvh-1rem)] w-full max-w-[680px] flex-col overflow-hidden rounded-lg border border-slate-200 bg-[#f5f8fc] shadow-2xl sm:max-h-[calc(100dvh-1.5rem)]">
         <div className="flex shrink-0 items-start justify-between px-3 pb-1 pt-2.5 sm:px-4">
           <div className="min-w-0 pr-2">
@@ -235,10 +353,10 @@ export default function XemBaoCaoModal({ isOpen, projectId, taskId, taskTitle, t
               <h4 className="text-xs font-bold text-slate-700">Cập nhật báo cáo thực tế</h4>
               {previousReports.length > 0 && (
                 <div className="flex items-center gap-1">
-                  <button type="button" title="Sửa báo cáo" aria-label="Sửa báo cáo" onClick={() => populateFormFromReport(previousReports[0])} className="flex h-6 w-6 items-center justify-center rounded-md bg-blue-100 text-blue-700 hover:bg-blue-200">
+                  <button type="button" title="Sửa báo cáo" aria-label="Sửa báo cáo" onClick={() => setActiveReportAction('edit')} className="flex h-6 w-6 items-center justify-center rounded-md bg-blue-100 text-blue-700 hover:bg-blue-200">
                     <IconPencil size={13} />
                   </button>
-                  <button type="button" title="Xóa báo cáo" aria-label="Xóa báo cáo" className="flex h-6 w-6 items-center justify-center rounded-md bg-rose-100 text-rose-700 hover:bg-rose-200">
+                  <button type="button" title="Xóa báo cáo" aria-label="Xóa báo cáo" onClick={() => setActiveReportAction('delete')} className="flex h-6 w-6 items-center justify-center rounded-md bg-rose-100 text-rose-700 hover:bg-rose-200">
                     <IconTrash size={13} />
                   </button>
                 </div>
@@ -255,14 +373,14 @@ export default function XemBaoCaoModal({ isOpen, projectId, taskId, taskTitle, t
               </Field>
               <div className="sm:col-span-2 grid grid-cols-2 sm:grid-cols-4 gap-1.5">
                 <Field label="SL DK+DP" tone="gray"><input value={slDkDp} readOnly className="field-control" /></Field>
-                <Field label="SL TT" required tone="green"><input type="number" min="0" inputMode="decimal" value={slTt} onChange={(event) => setSlTt(event.target.value)} className="field-control" /></Field>
+                <Field label="SL TT" required tone="green"><input value={slTt} readOnly tabIndex={-1} className="field-control cursor-default" /></Field>
                 <Field label="Giờ DK" tone="gray"><input value={plannedHours} readOnly className="field-control" /></Field>
-                <Field label="Giờ TT" required tone="yellow"><input type="number" min="0" inputMode="decimal" value={actualHours} onChange={(event) => setActualHours(event.target.value)} className="field-control" /></Field>
+                <Field label="Giờ TT" required tone="yellow"><input value={actualHours} readOnly tabIndex={-1} className="field-control cursor-default" /></Field>
               </div>
               <div className="sm:col-span-2 grid grid-cols-2 sm:grid-cols-4 gap-1.5">
                 <Field label="Bắt đầu" required tone="blue"><input value={startDate} readOnly className="field-control" /></Field>
                 <Field label="Kết thúc" required tone="blue"><input value={endDate} readOnly className="field-control" /></Field>
-                <Field label="%HT trong ngày" required tone="purple"><input type="number" min="0" max="100" inputMode="decimal" value={dailyPercent} onChange={(event) => setDailyPercent(event.target.value)} className="field-control" /></Field>
+                <Field label="%HT trong ngày" required tone="purple"><input value={dailyPercent} readOnly tabIndex={-1} className="field-control cursor-default" /></Field>
                 <Field label="% HT Lũy tiến" tone="purple"><input value={`${Math.min(100, Math.max(0, Number(dailyPercent) || 0))}%`} readOnly className="field-control text-center" /></Field>
               </div>
             </div>
@@ -278,12 +396,12 @@ export default function XemBaoCaoModal({ isOpen, projectId, taskId, taskTitle, t
 
             <div className="mt-2 rounded-md border border-[#ff9ba2] bg-[#fff2f3] p-2">
               <label className="block text-[10px] font-semibold text-[#d9485f]">Đánh giá chất lượng &amp; tiến độ</label>
-              <input value={evaluation} onChange={(event) => setEvaluation(event.target.value)} placeholder="Đánh giá..." className="mt-1 w-full rounded-md border border-[#ffb8bd] bg-[#fff8f8] px-2 py-1.5 text-[11px] outline-none placeholder:text-slate-400" />
+              <input value={evaluation} readOnly tabIndex={-1} placeholder="Đánh giá..." className="pointer-events-none mt-1 w-full cursor-default rounded-md border border-[#ffb8bd] bg-[#fff8f8] px-2 py-1.5 text-[11px] outline-none placeholder:text-slate-400" />
             </div>
 
             <div className="mt-2 rounded-md border border-slate-300 bg-slate-50 p-2">
               <label className="block text-[10px] font-semibold text-slate-600">Ghi chú</label>
-              <input value={note} onChange={(event) => setNote(event.target.value)} placeholder="Ghi chú..." className="mt-1 w-full rounded-md border border-slate-300 bg-white px-2 py-1.5 text-[11px] outline-none placeholder:text-slate-400" />
+              <input value={note} readOnly tabIndex={-1} placeholder="Ghi chú..." className="pointer-events-none mt-1 w-full cursor-default rounded-md border border-slate-300 bg-white px-2 py-1.5 text-[11px] outline-none placeholder:text-slate-400" />
             </div>
 
             <div className="mt-2">
@@ -296,11 +414,7 @@ export default function XemBaoCaoModal({ isOpen, projectId, taskId, taskTitle, t
                 className="hidden"
                 onChange={(e) => {
                   const files = Array.from(e.target.files || []);
-                  const next = files.map((f) => ({
-                    name: f.name,
-                    url: URL.createObjectURL(f),
-                  }));
-                  setAttachments((prev) => [...prev, ...next]);
+                  void handleAttachmentSelection(files);
                   e.target.value = '';
                 }}
               />
@@ -320,10 +434,11 @@ export default function XemBaoCaoModal({ isOpen, projectId, taskId, taskTitle, t
                 ))}
                 <button
                   type="button"
-                  onClick={() => fileInputRef.current?.click()}
-                  className="flex h-16 w-16 flex-col items-center justify-center gap-1 rounded-md border border-dashed border-slate-300 bg-white text-[10px] text-slate-500 hover:bg-slate-50 cursor-pointer"
+                  onClick={() => !isReportActionLoading && fileInputRef.current?.click()}
+                  disabled={isReportActionLoading}
+                  className="flex h-16 w-16 flex-col items-center justify-center gap-1 rounded-md border border-dashed border-slate-300 bg-white text-[10px] text-slate-500 hover:bg-slate-50 disabled:opacity-50 cursor-pointer"
                 >
-                  <IconPhotoPlus size={16} />Thêm ảnh
+                  <IconPhotoPlus size={16} />{isReportActionLoading ? 'Đang tải' : 'Thêm ảnh'}
                 </button>
               </div>
             </div>
@@ -331,10 +446,34 @@ export default function XemBaoCaoModal({ isOpen, projectId, taskId, taskTitle, t
         </div>
 
         <div className="flex shrink-0 justify-end gap-2 px-3 pb-3 sm:px-4">
-          <button type="button" onClick={onClose} className="rounded-md border border-slate-200 bg-white px-3 py-1.5 text-[11px] font-medium text-slate-700 shadow-sm hover:bg-slate-50">Hủy</button>
-          <button type="button" disabled={isSubmitting} onClick={handleSubmitReport} className="rounded-md bg-[#406c89] px-3 py-1.5 text-[11px] font-semibold text-white shadow-sm hover:bg-[#345a73] disabled:opacity-50 cursor-pointer">{isSubmitting ? 'Đang gửi...' : 'Gửi báo cáo'}</button>
+          {projectId && taskId && !reportLookupComplete ? (
+            <button type="button" disabled className="rounded-md bg-slate-300 px-3 py-1.5 text-[11px] font-semibold text-white">Đang tải...</button>
+          ) : previousReports.length > 0 ? (
+            <button type="button" onClick={onClose} className="rounded-md bg-[#406c89] px-3 py-1.5 text-[11px] font-semibold text-white shadow-sm hover:bg-[#345a73]">Đóng</button>
+          ) : (
+            <>
+              <button type="button" onClick={onClose} className="rounded-md border border-slate-200 bg-white px-3 py-1.5 text-[11px] font-medium text-slate-700 shadow-sm hover:bg-slate-50">Hủy</button>
+              <button type="button" disabled={isSubmitting} onClick={handleSubmitReport} className="rounded-md bg-[#406c89] px-3 py-1.5 text-[11px] font-semibold text-white shadow-sm hover:bg-[#345a73] disabled:opacity-50 cursor-pointer">{isSubmitting ? 'Đang gửi...' : 'Gửi báo cáo'}</button>
+            </>
+          )}
         </div>
       </div>
+      <SuaBaoCaoModal
+        isOpen={activeReportAction === 'edit'}
+        report={previousReports[0] || null}
+        taskData={taskData}
+        isSaving={isReportActionLoading}
+        onReportLoaded={(details) => setPreviousReports((current) => current.map((item, index) => index === 0 ? details : item))}
+        onClose={() => !isReportActionLoading && setActiveReportAction(null)}
+        onSave={handleSaveReportChanges}
+      />
+      <XoaBaoCaoModal
+        isOpen={activeReportAction === 'delete'}
+        report={previousReports[0] || null}
+        isDeleting={isReportActionLoading}
+        onClose={() => !isReportActionLoading && setActiveReportAction(null)}
+        onConfirm={handleDeleteReport}
+      />
     </div>
   );
 }

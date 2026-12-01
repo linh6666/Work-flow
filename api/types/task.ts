@@ -12,6 +12,8 @@ export interface TaskRecord {
   actual_work?: number | string;
   baseline_work?: number | string;
   quantity_planned?: number | string;
+  qty_real?: number | string;
+  qty_backup?: number | string;
   quantity_done?: number | string;
   quantity_unit?: string;
   start_date?: string;

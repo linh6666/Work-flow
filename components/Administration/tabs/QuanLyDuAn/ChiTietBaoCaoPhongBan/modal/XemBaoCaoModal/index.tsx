@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { IconCalendar, IconHistory, IconPhotoPlus, IconX } from '@tabler/icons-react';
 import { getTaskById } from '@/api/apiGetTask';
-import { createWorkReport, getDeptWorkReports, DeptWorkReportItem } from '@/api/apiWorkReport';
+import { createWorkReport, getDeptWorkReports, getDeptWorkReportById, DeptWorkReportItem } from '@/api/apiWorkReport';
 import { NotificationExtension } from '@/common/extension/NotificationExtension';
 
 export interface XemBaoCaoModalProps {
@@ -109,12 +109,22 @@ export default function XemBaoCaoModal({ isOpen, projectId, taskId, taskTitle, t
 
     let cancelled = false;
     getDeptWorkReports(projectId)
-      .then((reports) => {
+      .then(async (reports) => {
         if (cancelled) return;
         const taskReports = reports
           .filter((report) => String(report.task_uid || '') === taskId)
           .sort((a, b) => Date.parse(String(b.report_datetime || '')) - Date.parse(String(a.report_datetime || '')));
-        setReportHistory({ taskId, reports: taskReports });
+        const detailedReports = await Promise.all(taskReports.map(async (report) => {
+          const reportId = report.id || report.DeptWorkReport_id || report._id;
+          if (!reportId) return report;
+          try {
+            return { ...report, ...await getDeptWorkReportById(String(reportId)) };
+          } catch (error) {
+            console.warn('Could not load report details:', error);
+            return report;
+          }
+        }));
+        setReportHistory({ taskId, reports: detailedReports });
       })
       .catch((error: unknown) => {
         if (cancelled) return;

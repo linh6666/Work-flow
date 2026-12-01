@@ -50,6 +50,8 @@ export async function createWorkReport(payload: CreateWorkReportPayload): Promis
 
 export interface DeptWorkReportItem {
   id?: string;
+  DeptWorkReport_id?: string;
+  _id?: string;
   project_id?: string;
   task_uid?: string;
   report_datetime?: string;
@@ -84,4 +86,19 @@ export async function getDeptWorkReports(projectId: string, limit = 1000): Promi
   if (Array.isArray(data?.items)) return data.items;
   if (Array.isArray(data?.data)) return data.data;
   return [];
+}
+
+export async function getDeptWorkReportById(id: string): Promise<DeptWorkReportItem> {
+  const url = `${BASE_API_FASTAPI}/api/v1/entities/DeptWorkReport/${encodeURIComponent(id)}`;
+  const res = await fetch(url, {
+    method: "GET",
+    headers: getTaskHeaders(),
+  });
+
+  if (!res.ok) {
+    throw new Error(`Failed to fetch work report (HTTP ${res.status})`);
+  }
+
+  const data = await res.json();
+  return (data?.data && typeof data.data === "object" ? data.data : data?.item || data) as DeptWorkReportItem;
 }

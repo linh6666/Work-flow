@@ -1,7 +1,7 @@
 "use client";
 
-import React, { useState, useEffect } from 'react';
-import { IconCalendar, IconHistory, IconX, IconPencil, IconTrash } from '@tabler/icons-react';
+import React, { useState, useEffect, useRef } from 'react';
+import { IconCalendar, IconHistory, IconX, IconPencil, IconTrash, IconPhotoPlus } from '@tabler/icons-react';
 import { getTaskById } from '@/api/apiGetTask';
 import { createWorkReport, deleteDeptWorkReport, getDeptWorkReports, getDeptWorkReportById, DeptWorkReportItem, updateDeptWorkReport } from '@/api/apiWorkReport';
 import { NotificationExtension } from '@/common/extension/NotificationExtension';
@@ -11,6 +11,9 @@ import XoaBaoCaoModal from './XoaBaoCaoModal';
 export interface XemBaoCaoModalProps {
   isOpen: boolean;
   projectId?: string;
+  projectName?: string;
+  formId?: string;
+  department?: string;
   taskId?: string;
   taskTitle: string;
   taskData?: {
@@ -68,7 +71,19 @@ function formatInputNumber(value: string | number | undefined): string {
   const number = Number(value);
   return Number.isFinite(number) ? String(number) : String(value);
 }
-export default function XemBaoCaoModal({ isOpen, projectId, taskId, taskTitle, taskData, onClose, onReportCreated }: XemBaoCaoModalProps) {
+function toIsoDateTime(val: string | undefined): string | undefined {
+  if (!val || val === '—') return undefined;
+  const trimmed = val.trim();
+  const dmy = trimmed.match(/^(\d{2})\/(\d{2})\/(\d{4})(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?)?$/);
+  if (dmy) {
+    const [, dd, mm, yyyy, hh = '00', min = '00', sec = '00'] = dmy;
+    const parsed = new Date(Number(yyyy), Number(mm) - 1, Number(dd), Number(hh), Number(min), Number(sec));
+    return Number.isNaN(parsed.getTime()) ? undefined : parsed.toISOString();
+  }
+  const parsed = new Date(trimmed);
+  return Number.isNaN(parsed.getTime()) ? undefined : parsed.toISOString();
+}
+export default function XemBaoCaoModal({ isOpen, projectId, projectName, formId, department, taskId, taskTitle, taskData, onClose, onReportCreated }: XemBaoCaoModalProps) {
   const [title, setTitle] = useState(taskTitle || '');
   const [status, setStatus] = useState(taskData?.status || '');
   const [assignee, setAssignee] = useState(taskData?.assignee || '');
@@ -89,6 +104,9 @@ export default function XemBaoCaoModal({ isOpen, projectId, taskId, taskTitle, t
   const [reportLookupComplete, setReportLookupComplete] = useState(false);
   const [activeReportAction, setActiveReportAction] = useState<'edit' | 'delete' | null>(null);
   const [isReportActionLoading, setIsReportActionLoading] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const isReportLoading = Boolean(projectId && taskId && !reportLookupComplete);
+  const isCreateMode = !isReportLoading && previousReports.length === 0;
 
   const populateFormFromReport = React.useCallback((report: DeptWorkReportItem) => {
     setTitle(report.task_name || taskTitle || '');
@@ -258,7 +276,10 @@ export default function XemBaoCaoModal({ isOpen, projectId, taskId, taskTitle, t
         pct >= 100 ? 'Hoàn thành' : pct > 0 ? 'Đang thực hiện' : 'Chưa bắt đầu';
 
       await createWorkReport({
+        form_id: formId || '',
         project_id: projectId || '',
+        project_name: projectName || undefined,
+        department: department || '',
         task_uid: taskId || undefined,
         task_name: title || undefined,
         reporter_name: assignee || undefined,
@@ -273,8 +294,8 @@ export default function XemBaoCaoModal({ isOpen, projectId, taskId, taskTitle, t
         task_progress: pct,
         task_assignee: assignee || undefined,
         task_planned_hours: Number(plannedHours) || 0,
-        task_start_date: startDate || undefined,
-        task_end_date: endDate || undefined,
+        task_start_date: toIsoDateTime(startDate),
+        task_end_date: toIsoDateTime(endDate),
       });
       await onReportCreated?.();
       NotificationExtension.Success('Gửi báo cáo thành công!');
@@ -341,14 +362,14 @@ export default function XemBaoCaoModal({ isOpen, projectId, taskId, taskTitle, t
               </Field>
               <div className="sm:col-span-2 grid grid-cols-2 sm:grid-cols-4 gap-1.5">
                 <Field label="SL DK+DP" tone="gray"><input value={slDkDp} readOnly className="field-control" /></Field>
-                <Field label="SL TT" required tone="green"><input value={slTt} readOnly tabIndex={-1} onFocus={(event) => event.currentTarget.blur()} className="field-control cursor-default" /></Field>
+                <Field label="SL TT" required tone="green"><input type={isCreateMode ? 'number' : 'text'} min="0" step="any" value={slTt} onChange={(e) => setSlTt(e.target.value)} readOnly={!isCreateMode} tabIndex={isCreateMode ? undefined : -1} onFocus={isCreateMode ? undefined : (event) => event.currentTarget.blur()} className={`field-control ${isCreateMode ? '' : 'cursor-default'}`} /></Field>
                 <Field label="Giờ DK" tone="gray"><input value={plannedHours} readOnly className="field-control" /></Field>
-                <Field label="Giờ TT" required tone="yellow"><input value={actualHours} readOnly tabIndex={-1} onFocus={(event) => event.currentTarget.blur()} className="field-control cursor-default" /></Field>
+                <Field label="Giờ TT" required tone="yellow"><input type={isCreateMode ? 'number' : 'text'} min="0" step="0.1" value={actualHours} onChange={(e) => setActualHours(e.target.value)} readOnly={!isCreateMode} tabIndex={isCreateMode ? undefined : -1} onFocus={isCreateMode ? undefined : (event) => event.currentTarget.blur()} className={`field-control ${isCreateMode ? '' : 'cursor-default'}`} /></Field>
               </div>
               <div className="sm:col-span-2 grid grid-cols-2 sm:grid-cols-4 gap-1.5">
-                <Field label="Bắt đầu" required tone="blue"><input value={startDate} readOnly className="field-control" /></Field>
-                <Field label="Kết thúc" required tone="blue"><input value={endDate} readOnly className="field-control" /></Field>
-                <Field label="%HT trong ngày" required tone="purple"><input value={dailyPercent} readOnly tabIndex={-1} onFocus={(event) => event.currentTarget.blur()} className="field-control cursor-default" /></Field>
+                <Field label="Bắt đầu" required tone="blue"><input value={startDate} onChange={(e) => setStartDate(e.target.value)} readOnly={!isCreateMode} className="field-control" /></Field>
+                <Field label="Kết thúc" required tone="blue"><input value={endDate} onChange={(e) => setEndDate(e.target.value)} readOnly={!isCreateMode} className="field-control" /></Field>
+                <Field label="%HT trong ngày" required tone="purple"><input type={isCreateMode ? 'number' : 'text'} min="0" max="100" value={dailyPercent} onChange={(e) => setDailyPercent(e.target.value)} readOnly={!isCreateMode} tabIndex={isCreateMode ? undefined : -1} onFocus={isCreateMode ? undefined : (event) => event.currentTarget.blur()} className={`field-control ${isCreateMode ? '' : 'cursor-default'}`} /></Field>
                 <Field label="% HT Lũy tiến" tone="purple"><input value={`${Math.min(100, Math.max(0, Number(dailyPercent) || 0))}%`} readOnly className="field-control text-center" /></Field>
               </div>
             </div>
@@ -364,12 +385,12 @@ export default function XemBaoCaoModal({ isOpen, projectId, taskId, taskTitle, t
 
             <div className="mt-2 rounded-md border border-[#ff9ba2] bg-[#fff2f3] p-2">
               <label className="block text-[10px] font-semibold text-[#d9485f]">Đánh giá chất lượng &amp; tiến độ</label>
-              <input value={evaluation} readOnly tabIndex={-1} onFocus={(event) => event.currentTarget.blur()} placeholder="Đánh giá..." className="mt-1 w-full cursor-default rounded-md border border-[#ffb8bd] bg-[#fff8f8] px-2 py-1.5 text-[11px] outline-none placeholder:text-slate-400" />
+              <input value={evaluation} onChange={(e) => setEvaluation(e.target.value)} readOnly={!isCreateMode} tabIndex={isCreateMode ? undefined : -1} onFocus={isCreateMode ? undefined : (event) => event.currentTarget.blur()} placeholder="Đánh giá..." className={`mt-1 w-full rounded-md border border-[#ffb8bd] bg-[#fff8f8] px-2 py-1.5 text-[11px] outline-none placeholder:text-slate-400 ${isCreateMode ? '' : 'cursor-default'}`} />
             </div>
 
             <div className="mt-2 rounded-md border border-slate-300 bg-slate-50 p-2">
               <label className="block text-[10px] font-semibold text-slate-600">Ghi chú</label>
-              <input value={note} readOnly tabIndex={-1} onFocus={(event) => event.currentTarget.blur()} placeholder="Ghi chú..." className="mt-1 w-full cursor-default rounded-md border border-slate-300 bg-white px-2 py-1.5 text-[11px] outline-none placeholder:text-slate-400" />
+              <input value={note} onChange={(e) => setNote(e.target.value)} readOnly={!isCreateMode} tabIndex={isCreateMode ? undefined : -1} onFocus={isCreateMode ? undefined : (event) => event.currentTarget.blur()} placeholder="Ghi chú..." className={`mt-1 w-full rounded-md border border-slate-300 bg-white px-2 py-1.5 text-[11px] outline-none placeholder:text-slate-400 ${isCreateMode ? '' : 'cursor-default'}`} />
             </div>
 
             <div className="mt-2">
@@ -378,15 +399,64 @@ export default function XemBaoCaoModal({ isOpen, projectId, taskId, taskTitle, t
                 {attachments.map((img, idx) => (
                   <div key={`${img.name}-${idx}`} className="relative h-16 w-16 rounded-md border border-slate-200 overflow-hidden bg-white">
                     <img src={img.url} alt={img.name} className="h-full w-full object-cover" />
+                    {isCreateMode && (
+                      <button
+                        type="button"
+                        aria-label="Xóa ảnh"
+                        onClick={() => setAttachments((current) => current.filter((_, index) => index !== idx))}
+                        className="absolute right-0.5 top-0.5 rounded-full bg-slate-800/80 p-0.5 text-white hover:bg-slate-900"
+                      >
+                        <IconX size={10} />
+                      </button>
+                    )}
                   </div>
                 ))}
+                {isCreateMode && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => fileInputRef.current?.click()}
+                      className="flex h-16 w-16 cursor-pointer flex-col items-center justify-center rounded-md border-2 border-dashed border-slate-300 text-slate-500 hover:bg-slate-100"
+                    >
+                      <IconPhotoPlus size={16} />
+                      <span className="text-[10px]">Ảnh</span>
+                    </button>
+                    <input
+                      ref={fileInputRef}
+                      type="file"
+                      accept="image/*"
+                      multiple
+                      className="hidden"
+                      onChange={(event) => {
+                        const files = Array.from(event.target.files || []);
+                        Promise.all(
+                          files.map(
+                            (file) =>
+                              new Promise<{ name: string; url: string }>((resolve, reject) => {
+                                const reader = new FileReader();
+                                reader.onload = () =>
+                                  typeof reader.result === 'string'
+                                    ? resolve({ name: file.name, url: reader.result })
+                                    : reject(new Error('Không thể đọc ảnh'));
+                                reader.onerror = () => reject(new Error('Không thể đọc ảnh'));
+                                reader.readAsDataURL(file);
+                              })
+                          )
+                        )
+                          .then((loaded) => setAttachments((current) => [...current, ...loaded]))
+                          .catch(() => undefined);
+                        event.target.value = '';
+                      }}
+                    />
+                  </>
+                )}
               </div>
             </div>
           </section>
         </div>
 
         <div className="flex shrink-0 justify-end gap-2 px-3 pb-3 sm:px-4">
-          {projectId && taskId && !reportLookupComplete ? (
+          {isReportLoading ? (
             <button type="button" disabled className="rounded-md bg-slate-300 px-3 py-1.5 text-[11px] font-semibold text-white">Đang tải...</button>
           ) : previousReports.length > 0 ? (
             <button type="button" onClick={onClose} className="rounded-md bg-[#406c89] px-3 py-1.5 text-[11px] font-semibold text-white shadow-sm hover:bg-[#345a73]">Đóng</button>

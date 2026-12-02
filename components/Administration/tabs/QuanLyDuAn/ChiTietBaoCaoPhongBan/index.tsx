@@ -600,6 +600,9 @@ export default function ChiTietBaoCaoPhongBan({
           key={activeModal?.type === 'view' ? (activeModal.taskId ?? 'view') : 'closed'}
           isOpen={activeModal?.type === 'view'}
           projectId={projectId}
+          projectName={projectName}
+          formId={formRecordId || department.rawForm?.id || undefined}
+          department={department.name}
           taskId={selectedTask?.id}
           taskTitle={activeModal?.taskTitle || selectedTask?.title || 'Công việc'}
           taskData={selectedTask}

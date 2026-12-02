@@ -357,8 +357,9 @@ export default function NhanSuDuAnTab() {
         </div>
       </div>
 
-      {/* ── Top widgets (shrink-0, cuộn nội bộ nếu cần) ── */}
-      <div className="shrink-0 overflow-y-auto max-h-[45%] px-4 sm:px-5 pt-2.5 pb-0 space-y-3 no-scrollbar">
+      <div className="flex-1 min-h-0 overflow-y-auto">
+        {/* ── Top widgets (cuộn cùng trang) ── */}
+        <div className="px-4 sm:px-5 pt-2.5 pb-0 space-y-3">
 
         {/* Workflow steps bar */}
         <div className="flex items-center gap-2 px-3 py-2 rounded-lg border border-slate-100 bg-slate-50/60 flex-wrap text-[11.5px]">
@@ -467,11 +468,11 @@ export default function NhanSuDuAnTab() {
         </div>
       </div>
 
-      {/* ── Table zone (flex-1 min-h-0, giống KhachHang) ── */}
-      <div className="flex-1 min-h-0 px-4 sm:px-5 pb-2.5 flex flex-col">
-        {/* Table */}
-        <div className="flex-1 flex flex-col min-h-0 bg-white border border-slate-200/80 rounded-lg shadow-2xs overflow-hidden">
-          <div className="flex-1 overflow-auto min-h-0 no-scrollbar">
+        {/* ── Table zone ── */}
+        <div className="px-4 sm:px-5 pb-3 flex flex-col">
+          {/* Table */}
+          <div className="flex flex-col bg-white border border-slate-200/80 rounded-lg shadow-2xs overflow-hidden">
+            <div className="overflow-x-auto no-scrollbar">
             <table className="w-full text-xs text-left border-collapse">
               <thead className="sticky top-0 z-10 bg-slate-50 shadow-2xs border-b border-slate-200">
                 <tr className="bg-slate-50">
@@ -623,10 +624,10 @@ export default function NhanSuDuAnTab() {
                 <span>Sau</span>
                 <IconChevronRight size={13} />
               </button>
+              </div>
             </div>
           </div>
         </div>
-
       </div>
 
       <CreateNhanSuModal

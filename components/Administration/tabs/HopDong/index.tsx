@@ -239,7 +239,7 @@ export default function HopDong() {
     }
   };
 
-  const handleUpdateHopDong = async (updatedHd: HopDongItem) => {
+  const handleUpdateHopDong = async (updatedHd: HopDongItem & { apiPayload?: Record<string, unknown> }) => {
     try {
       await updateContract(updatedHd.id, {
         contract_number: updatedHd.soHopDong,
@@ -249,6 +249,7 @@ export default function HopDong() {
         vendor_representative: updatedHd.nguoiLap,
         total_after_tax: Number(updatedHd.giaTri) || 0,
         status: updatedHd.trangThai,
+        ...(updatedHd.apiPayload || {}),
       });
       setContracts(prev => prev.map(c => c.id === updatedHd.id ? updatedHd : c));
       NotificationExtension.Success('Đã cập nhật hợp đồng thành công!');

@@ -4,6 +4,17 @@ import React, { useState, useEffect, useRef } from 'react';
 import { IconCalendar, IconChevronDown, IconCheck } from '@tabler/icons-react';
 import { getCustomerList, CustomerRecord } from '@/api/apiGetCustomer';
 
+export interface CustomerDetailsPayload {
+  customerId?: string;
+  address?: string;
+  representative?: string;
+  representativeTitle?: string;
+  phone?: string;
+  taxCode?: string;
+  bankAccount?: string;
+  bankName?: string;
+}
+
 export interface ThongTinChungTabProps {
   soHopDong?: string;
   setSoHopDong?: (v: string) => void;
@@ -11,6 +22,7 @@ export interface ThongTinChungTabProps {
   setNgayKy?: (v: string) => void;
   khachHang?: string;
   setKhachHang?: (v: string) => void;
+  onCustomerDetailsChange?: (details: CustomerDetailsPayload) => void;
   [key: string]: any;
 }
 
@@ -21,6 +33,7 @@ export default function ThongTinChungTab({
   setNgayKy: propSetNgayKy,
   khachHang: propKhachHang,
   setKhachHang: propSetKhachHang,
+  onCustomerDetailsChange,
 }: ThongTinChungTabProps) {
   // State for Top Row
   const [soHopDong, setSoHopDong] = useState(propSoHopDong || '01-2026/HĐ-MHV');
@@ -56,6 +69,35 @@ export default function ThongTinChungTab({
       setTenCongTyBenA(propKhachHang);
     }
   }, [propKhachHang]);
+
+  useEffect(() => {
+    if (propNgayKy !== undefined) {
+      setNgayKy(propNgayKy);
+    }
+  }, [propNgayKy]);
+
+  useEffect(() => {
+    onCustomerDetailsChange?.({
+      customerId: chonKH || undefined,
+      address: diaChiBenA,
+      representative: daiDienBenA,
+      representativeTitle: chucDanhBenA,
+      phone: dienThoaiBenA,
+      taxCode: maSoThueBenA,
+      bankAccount: soTaiKhoanBenA,
+      bankName: nganHangBenA,
+    });
+  }, [
+    chonKH,
+    diaChiBenA,
+    daiDienBenA,
+    chucDanhBenA,
+    dienThoaiBenA,
+    maSoThueBenA,
+    soTaiKhoanBenA,
+    nganHangBenA,
+    onCustomerDetailsChange,
+  ]);
 
   useEffect(() => {
     if (!isCustomerDropdownOpen) return;

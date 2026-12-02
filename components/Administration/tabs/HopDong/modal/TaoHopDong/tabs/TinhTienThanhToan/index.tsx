@@ -12,10 +12,12 @@ export interface PaymentStage {
 
 interface TinhTienThanhToanTabProps {
   tongSauThue?: number;
+  stages?: PaymentStage[];
+  setStages?: React.Dispatch<React.SetStateAction<PaymentStage[]>>;
   [key: string]: unknown;
 }
 
-const DEFAULT_STAGES: PaymentStage[] = [
+export const DEFAULT_PAYMENT_STAGES: PaymentStage[] = [
   {
     id: 'stage-1',
     label: 'Tạm ứng',
@@ -38,8 +40,12 @@ const DEFAULT_STAGES: PaymentStage[] = [
 
 export default function TinhTienThanhToanTab({
   tongSauThue: propTongSauThue = 0,
+  stages: propStages,
+  setStages: propSetStages,
 }: TinhTienThanhToanTabProps) {
-  const [stages, setStages] = useState<PaymentStage[]>(DEFAULT_STAGES);
+  const [localStages, setLocalStages] = useState<PaymentStage[]>(DEFAULT_PAYMENT_STAGES);
+  const stages = propStages ?? localStages;
+  const setStages = propSetStages ?? setLocalStages;
 
   const formattedTongSauThue = propTongSauThue.toLocaleString('vi-VN');
   const totalPercent = stages.reduce((sum, s) => sum + (Number(s.percent) || 0), 0);

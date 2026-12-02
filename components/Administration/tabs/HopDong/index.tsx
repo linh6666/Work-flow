@@ -215,6 +215,7 @@ export default function HopDong() {
         vendor_representative: newHd.nguoiLap || undefined,
         total_after_tax: Number(newHd.giaTri) || 0,
         status: newHd.trangThai || 'Bản nháp',
+        ...(newHd.apiPayload || {}),
       });
       const item = created?.id
         ? mapContractEntityToItem(created)

@@ -22,6 +22,10 @@ interface HangMucGiaTriTabProps {
   setSubtotal?: (v: number) => void;
   vatPercent?: number;
   setVatPercent?: (v: number) => void;
+  diaChiGiaoHang?: string;
+  setDiaChiGiaoHang?: (v: string) => void;
+  trangThai?: string;
+  setTrangThai?: (v: string) => void;
   [key: string]: any;
 }
 
@@ -36,16 +40,31 @@ export default function HangMucGiaTriTab({
   setSubtotal: propSetSubtotal,
   vatPercent: propVatPercent,
   setVatPercent: propSetVatPercent,
+  diaChiGiaoHang: propDiaChiGiaoHang,
+  setDiaChiGiaoHang: propSetDiaChiGiaoHang,
+  trangThai: propTrangThai,
+  setTrangThai: propSetTrangThai,
 }: HangMucGiaTriTabProps) {
   const [tenMoHinhDuAn, setTenMoHinhDuAn] = useState(propTenDuAn || '');
   const [tyLe, setTyLe] = useState(propTyLe || '1/800');
   const [kichThuoc, setKichThuoc] = useState(propKichThuoc || '2650X1900MM');
-  const [diaChiGiaoHang, setDiaChiGiaoHang] = useState('');
+  const [localDiaChiGiaoHang, setLocalDiaChiGiaoHang] = useState('');
   const [giaTriTruocThue, setGiaTriTruocThue] = useState<string>(
     propSubtotal && propSubtotal > 0 ? String(propSubtotal) : ''
   );
   const [vatPercent, setVatPercent] = useState<number>(propVatPercent || 8);
-  const [trangThai, setTrangThai] = useState('Bản nháp');
+  const [localTrangThai, setLocalTrangThai] = useState('Bản nháp');
+
+  const diaChiGiaoHang = propDiaChiGiaoHang !== undefined ? propDiaChiGiaoHang : localDiaChiGiaoHang;
+  const setDiaChiGiaoHang = (val: string) => {
+    setLocalDiaChiGiaoHang(val);
+    propSetDiaChiGiaoHang?.(val);
+  };
+  const trangThai = propTrangThai !== undefined ? propTrangThai : localTrangThai;
+  const setTrangThai = (val: string) => {
+    setLocalTrangThai(val);
+    propSetTrangThai?.(val);
+  };
 
   useEffect(() => {
     if (propTenDuAn !== undefined) setTenMoHinhDuAn(propTenDuAn);
@@ -99,7 +118,7 @@ export default function HangMucGiaTriTab({
       {/* FIELD 2: Tên mô hình / dự án */}
       <div className="space-y-1.5">
         <label className="block text-xs font-semibold text-slate-700">
-          Tên mô hình / dự án
+          Tên mô hình / dự án <span className="text-red-500">*</span>
         </label>
         <input
           type="text"

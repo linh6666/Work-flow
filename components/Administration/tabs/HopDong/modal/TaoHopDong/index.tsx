@@ -18,11 +18,13 @@ import {
 import { getQuotationList, QuotationRecord } from '@/api/apiGetQuotation';
 import { getContractTemplates, ContractTemplateEntity } from '@/api/apiContractTemplate';
 
-import ThongTinChungTab from './tabs/ThongTinChung';
+import ThongTinChungTab, { CustomerDetailsPayload } from './tabs/ThongTinChung';
 import HangMucGiaTriTab, { HangMucItem } from './tabs/HangMucGiaTri';
-import TinhTienThanhToanTab from './tabs/TinhTienThanhToan';
+import TinhTienThanhToanTab, { PaymentStage, DEFAULT_PAYMENT_STAGES } from './tabs/TinhTienThanhToan';
 import DieuKhoanThanhToanTab from './tabs/DieuKhoanThanhToan';
 import HoSoKemTheoTab from './tabs/HoSoKemTheo';
+import { NotificationExtension } from '@/common/extension/NotificationExtension';
+import { ContractPayload } from '@/api/apiContract';
 
 interface TaoHopDongModalProps {
   isOpen: boolean;
@@ -74,17 +76,25 @@ export default function TaoHopDongModal({ isOpen, onClose, onSave }: TaoHopDongM
   const [tyLe, setTyLe] = useState('1/500');
   const [kichThuoc, setKichThuoc] = useState('2000X1500MM');
   const [thoiGian, setThoiGian] = useState('30 ngày');
+  const [customerDetails, setCustomerDetails] = useState<CustomerDetailsPayload>({});
 
   // --- Tab 2 State: Hạng mục & Giá trị ---
   const [hangMucs, setHangMucs] = useState<HangMucItem[]>([]);
   const [manualSubtotal, setManualSubtotal] = useState(0);
+  const [diaChiGiaoHang, setDiaChiGiaoHang] = useState('');
+  const [trangThai, setTrangThai] = useState('Bản nháp');
 
   // --- Tab 3 State: Tính tiền thanh toán ---
   const [chietKhauPercent, setChietKhauPercent] = useState(0);
   const [vatPercent, setVatPercent] = useState(8);
+  const [paymentStages, setPaymentStages] = useState<PaymentStage[]>(DEFAULT_PAYMENT_STAGES);
 
   // --- Tab 4 State: Điều khoản & Thanh toán ---
   const [dieuKhoan, setDieuKhoan] = useState('');
+  const [thoiGianSanXuat, setThoiGianSanXuat] = useState<number>(60);
+  const [baoHanhThang, setBaoHanhThang] = useState<number>(18);
+  const [nghiemThuLan1, setNghiemThuLan1] = useState<string>('');
+  const [nghiemThuCuoi, setNghiemThuCuoi] = useState<string>('');
 
   // --- Tab 5 State: Hồ sơ kèm theo ---
   const [filesAttached, setFilesAttached] = useState<string[]>([]);
@@ -173,12 +183,73 @@ export default function TaoHopDongModal({ isOpen, onClose, onSave }: TaoHopDongM
   const handleSubmit = (e?: React.FormEvent) => {
     if (e) e.preventDefault();
 
+    if (!soHopDong.trim()) {
+      setActiveTab('info');
+      NotificationExtension.Fails('Vui lòng nhập Số hợp đồng.');
+      return;
+    }
+    if (!khachHang.trim()) {
+      setActiveTab('info');
+      NotificationExtension.Fails('Vui lòng nhập hoặc chọn Tên công ty Bên A.');
+      return;
+    }
+    const projectName = (tenDuAn || tenHopDong).trim();
+    if (!projectName) {
+      setActiveTab('items');
+      NotificationExtension.Fails('Vui lòng nhập Tên mô hình / dự án ở tab Hạng mục & Giá trị.');
+      return;
+    }
+
+    const contractLanguage = ngonNgu === 'GB' ? 'en' : ngonNgu === 'VNGB' ? 'vi_en' : 'vi';
+    const stage1 = paymentStages[0];
+    const stage2 = paymentStages[1];
+    const stage3 = paymentStages[2];
+
+    const apiPayload: ContractPayload = {
+      contract_number: soHopDong.trim(),
+      customer_id: customerDetails.customerId || null,
+      customer_name: khachHang.trim(),
+      customer_address: customerDetails.address || undefined,
+      customer_representative: customerDetails.representative || undefined,
+      customer_representative_title: customerDetails.representativeTitle || undefined,
+      customer_phone: customerDetails.phone || undefined,
+      customer_tax_code: customerDetails.taxCode || undefined,
+      customer_bank_account: customerDetails.bankAccount || undefined,
+      customer_bank_name: customerDetails.bankName || undefined,
+      project_name: projectName,
+      quotation_id: selectedQuotationId || null,
+      contract_language: contractLanguage,
+      date: ngayKy || undefined,
+      scale: tyLe || undefined,
+      size: kichThuoc || undefined,
+      delivery_address: diaChiGiaoHang || undefined,
+      total_value: afterDiscount,
+      vat_percent: vatPercent,
+      total_after_tax: tongSauThue,
+      status: trangThai || 'Bản nháp',
+      payment_schedule_json: JSON.stringify(
+        paymentStages.map(({ label, percent, condition }) => ({ label, percent, condition }))
+      ),
+      advance_percent: stage1 ? Number(stage1.percent) || 0 : undefined,
+      payment2_percent: stage2 ? Number(stage2.percent) || 0 : undefined,
+      payment2_condition: stage2?.condition || undefined,
+      payment3_percent: stage3 ? Number(stage3.percent) || 0 : undefined,
+      payment3_condition: stage3?.condition || undefined,
+      production_days: thoiGianSanXuat,
+      warranty_months: baoHanhThang,
+      acceptance_day_1: nghiemThuLan1 !== '' ? Number(nghiemThuLan1) : Math.round(thoiGianSanXuat * 0.9),
+      acceptance_day_final: nghiemThuCuoi !== '' ? Number(nghiemThuCuoi) : thoiGianSanXuat,
+      ...(contractLanguage === 'en'
+        ? { content_en: dieuKhoan || undefined }
+        : { content_vi: dieuKhoan || undefined }),
+    };
+
     const newHopDong = {
       id: `hd-${Date.now()}`,
-      soHopDong,
-      tenHopDong,
-      khachHang,
-      tenDuAn,
+      soHopDong: soHopDong.trim(),
+      tenHopDong: projectName,
+      khachHang: khachHang.trim(),
+      tenDuAn: projectName,
       giaTri: tongSauThue,
       ngayKy,
       thoiGian,
@@ -187,7 +258,8 @@ export default function TaoHopDongModal({ isOpen, onClose, onSave }: TaoHopDongM
       vatPercent,
       dieuKhoan,
       filesCount: filesAttached.length,
-      trangThai: 'Đang thực hiện',
+      trangThai: trangThai || 'Bản nháp',
+      apiPayload,
     };
 
     if (onSave) onSave(newHopDong);
@@ -479,6 +551,7 @@ export default function TaoHopDongModal({ isOpen, onClose, onSave }: TaoHopDongM
               setNgayKy={setNgayKy}
               thoiGian={thoiGian}
               setThoiGian={setThoiGian}
+              onCustomerDetailsChange={setCustomerDetails}
             />
           )}
 
@@ -499,6 +572,10 @@ export default function TaoHopDongModal({ isOpen, onClose, onSave }: TaoHopDongM
               setSubtotal={setManualSubtotal}
               vatPercent={vatPercent}
               setVatPercent={setVatPercent}
+              diaChiGiaoHang={diaChiGiaoHang}
+              setDiaChiGiaoHang={setDiaChiGiaoHang}
+              trangThai={trangThai}
+              setTrangThai={setTrangThai}
             />
           )}
 
@@ -513,6 +590,8 @@ export default function TaoHopDongModal({ isOpen, onClose, onSave }: TaoHopDongM
               discountVal={discountVal}
               vatVal={vatVal}
               tongSauThue={tongSauThue}
+              stages={paymentStages}
+              setStages={setPaymentStages}
             />
           )}
 
@@ -521,6 +600,14 @@ export default function TaoHopDongModal({ isOpen, onClose, onSave }: TaoHopDongM
             <DieuKhoanThanhToanTab
               dieuKhoan={dieuKhoan}
               setDieuKhoan={setDieuKhoan}
+              thoiGianSanXuat={thoiGianSanXuat}
+              setThoiGianSanXuat={setThoiGianSanXuat}
+              baoHanhThang={baoHanhThang}
+              setBaoHanhThang={setBaoHanhThang}
+              nghiemThuLan1={nghiemThuLan1}
+              setNghiemThuLan1={setNghiemThuLan1}
+              nghiemThuCuoi={nghiemThuCuoi}
+              setNghiemThuCuoi={setNghiemThuCuoi}
             />
           )}
 

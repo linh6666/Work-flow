@@ -20,6 +20,14 @@ import {
 interface DieuKhoanThanhToanTabProps {
   dieuKhoan?: string;
   setDieuKhoan?: (v: string) => void;
+  thoiGianSanXuat?: number;
+  setThoiGianSanXuat?: (v: number) => void;
+  baoHanhThang?: number;
+  setBaoHanhThang?: (v: number) => void;
+  nghiemThuLan1?: string;
+  setNghiemThuLan1?: (v: string) => void;
+  nghiemThuCuoi?: string;
+  setNghiemThuCuoi?: (v: string) => void;
   [key: string]: unknown;
 }
 
@@ -168,13 +176,42 @@ const DEFAULT_TERMS_HTML = [
 export default function DieuKhoanThanhToanTab({
   dieuKhoan,
   setDieuKhoan,
+  thoiGianSanXuat: propThoiGianSanXuat,
+  setThoiGianSanXuat: propSetThoiGianSanXuat,
+  baoHanhThang: propBaoHanhThang,
+  setBaoHanhThang: propSetBaoHanhThang,
+  nghiemThuLan1: propNghiemThuLan1,
+  setNghiemThuLan1: propSetNghiemThuLan1,
+  nghiemThuCuoi: propNghiemThuCuoi,
+  setNghiemThuCuoi: propSetNghiemThuCuoi,
 }: DieuKhoanThanhToanTabProps) {
   const [blockType, setBlockType] = useState('p');
-  const [thoiGianSanXuat, setThoiGianSanXuat] = useState<number>(60);
-  const [baoHanhThang, setBaoHanhThang] = useState<number>(18);
-  const [nghiemThuLan1, setNghiemThuLan1] = useState<string>('');
-  const [nghiemThuCuoi, setNghiemThuCuoi] = useState<string>('');
+  const [localThoiGianSanXuat, setLocalThoiGianSanXuat] = useState<number>(60);
+  const [localBaoHanhThang, setLocalBaoHanhThang] = useState<number>(18);
+  const [localNghiemThuLan1, setLocalNghiemThuLan1] = useState<string>('');
+  const [localNghiemThuCuoi, setLocalNghiemThuCuoi] = useState<string>('');
   const editorRef = useRef<HTMLDivElement>(null);
+
+  const thoiGianSanXuat = propThoiGianSanXuat !== undefined ? propThoiGianSanXuat : localThoiGianSanXuat;
+  const setThoiGianSanXuat = (v: number) => {
+    setLocalThoiGianSanXuat(v);
+    propSetThoiGianSanXuat?.(v);
+  };
+  const baoHanhThang = propBaoHanhThang !== undefined ? propBaoHanhThang : localBaoHanhThang;
+  const setBaoHanhThang = (v: number) => {
+    setLocalBaoHanhThang(v);
+    propSetBaoHanhThang?.(v);
+  };
+  const nghiemThuLan1 = propNghiemThuLan1 !== undefined ? propNghiemThuLan1 : localNghiemThuLan1;
+  const setNghiemThuLan1 = (v: string) => {
+    setLocalNghiemThuLan1(v);
+    propSetNghiemThuLan1?.(v);
+  };
+  const nghiemThuCuoi = propNghiemThuCuoi !== undefined ? propNghiemThuCuoi : localNghiemThuCuoi;
+  const setNghiemThuCuoi = (v: string) => {
+    setLocalNghiemThuCuoi(v);
+    propSetNghiemThuCuoi?.(v);
+  };
 
   useEffect(() => {
     if (!editorRef.current) return;

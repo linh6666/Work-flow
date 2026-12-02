@@ -13,14 +13,21 @@ import {
   IconArrowsSort,
   IconX,
   IconCheck,
-  IconChevronLeft,
-  IconChevronRight,
 } from '@tabler/icons-react';
+import Pagination from '@/common/pagination';
 import TemplateModal from './modal/QuanLyTemplate';
 import TaoHopDongModal from './modal/TaoHopDong';
 import SuaHopDongModal from './modal/SuaHopDong';
 import XoaHopDongModal from './modal/XoaHopDong';
 import TaoYCSXModal from './modal/TaoYCSX';
+import {
+  getContracts,
+  createContract,
+  updateContract,
+  deleteContract,
+  ContractEntity,
+} from '@/api/apiContract';
+import { NotificationExtension } from '@/common/extension/NotificationExtension';
 
 const STATUS_OPTIONS = [
   'Bản nháp',
@@ -78,13 +85,34 @@ const DEFAULT_HOP_DONG: HopDongItem[] = [
   },
 ];
 
+const mapApprovalStatus = (approvalStatus?: string): HopDongItem['buocDuyet'] => {
+  const s = (approvalStatus || '').toLowerCase();
+  if (s.includes('triển khai') || s.includes('đã duyệt')) return 'trien_khai';
+  if (s.includes('pgđ') || s.includes('gđ')) return 'cho_gd_duyet';
+  if (s.includes('kd')) return 'cho_kd_duyet';
+  return 'soan_thao';
+};
+
+const mapContractEntityToItem = (record: ContractEntity): HopDongItem => ({
+  id: record.id,
+  soHopDong: record.contract_number || 'Chưa có số',
+  khachHang: record.customer_name || 'Chưa rõ',
+  tenDuAn: record.project_name || 'Chưa rõ',
+  ngayKy: (record.date || record.created_date || '').slice(0, 10) || '—',
+  nguoiLap: record.vendor_representative || record.qlkd_approver_name || '—',
+  giaTri: Number(record.total_after_tax ?? record.total_value ?? 0) || 0,
+  trangThai: record.status || 'Bản nháp',
+  buocDuyet: mapApprovalStatus(record.approval_status),
+});
+
 export default function HopDong() {
   const [searchTerm, setSearchTerm] = useState('');
   const [isTemplateModalOpen, setIsTemplateModalOpen] = useState(false);
   const [isTaoHopDongModalOpen, setIsTaoHopDongModalOpen] = useState(false);
   const [isTaoYCSXModalOpen, setIsTaoYCSXModalOpen] = useState(false);
 
-  const [contracts, setContracts] = useState<HopDongItem[]>(DEFAULT_HOP_DONG);
+  const [contracts, setContracts] = useState<HopDongItem[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
   const [editingHopDong, setEditingHopDong] = useState<HopDongItem | null>(null);
   const [deletingHopDong, setDeletingHopDong] = useState<HopDongItem | null>(null);
 
@@ -93,9 +121,45 @@ export default function HopDong() {
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [openStatusDropdownId, setOpenStatusDropdownId] = useState<string | null>(null);
 
-  const handleSelectStatus = (id: string, newStatus: string) => {
+  useEffect(() => {
+    let cancelled = false;
+    setIsLoading(true);
+    getContracts(200)
+      .then((records) => {
+        if (!cancelled) {
+          setContracts(records.map(mapContractEntityToItem));
+        }
+      })
+      .catch((err: unknown) => {
+        if (!cancelled) {
+          NotificationExtension.Fails(
+            err instanceof Error ? err.message : 'Không thể tải danh sách hợp đồng.'
+          );
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setIsLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const handleSelectStatus = async (id: string, newStatus: string) => {
+    const previous = contracts.find((c) => c.id === id)?.trangThai;
     setContracts(prev => prev.map(c => c.id === id ? { ...c, trangThai: newStatus } : c));
     setOpenStatusDropdownId(null);
+    try {
+      await updateContract(id, { status: newStatus });
+      NotificationExtension.Success('Đã cập nhật trạng thái hợp đồng.');
+    } catch (err: unknown) {
+      if (previous !== undefined) {
+        setContracts(prev => prev.map(c => c.id === id ? { ...c, trangThai: previous } : c));
+      }
+      NotificationExtension.Fails(
+        err instanceof Error ? err.message : 'Không thể cập nhật trạng thái hợp đồng.'
+      );
+    }
   };
 
   // --- Search and Filter Logic ---
@@ -141,29 +205,70 @@ export default function HopDong() {
   };
 
   // --- Handlers ---
-  const handleSaveHopDong = (newHd: any) => {
-    const item: HopDongItem = {
-      id: newHd.id || Date.now().toString(),
-      soHopDong: newHd.soHopDong || 'Chưa có số',
-      khachHang: newHd.khachHang || 'Chưa rõ',
-      tenDuAn: newHd.tenDuAn || newHd.tenHopDong || 'Chưa rõ',
-      ngayKy: newHd.ngayKy || new Date().toISOString().split('T')[0],
-      nguoiLap: newHd.nguoiLap || 'Kỳ Anh',
-      giaTri: newHd.giaTri || 0,
-      trangThai: newHd.trangThai || 'Bản nháp',
-      buocDuyet: 'soan_thao',
-    };
-    setContracts(prev => [item, ...prev]);
+  const handleSaveHopDong = async (newHd: any) => {
+    try {
+      const created = await createContract({
+        contract_number: newHd.soHopDong || undefined,
+        customer_name: newHd.khachHang || undefined,
+        project_name: newHd.tenDuAn || newHd.tenHopDong || undefined,
+        date: newHd.ngayKy || new Date().toISOString().split('T')[0],
+        vendor_representative: newHd.nguoiLap || undefined,
+        total_after_tax: Number(newHd.giaTri) || 0,
+        status: newHd.trangThai || 'Bản nháp',
+      });
+      const item = created?.id
+        ? mapContractEntityToItem(created)
+        : {
+            id: newHd.id || Date.now().toString(),
+            soHopDong: newHd.soHopDong || 'Chưa có số',
+            khachHang: newHd.khachHang || 'Chưa rõ',
+            tenDuAn: newHd.tenDuAn || newHd.tenHopDong || 'Chưa rõ',
+            ngayKy: newHd.ngayKy || new Date().toISOString().split('T')[0],
+            nguoiLap: newHd.nguoiLap || '—',
+            giaTri: Number(newHd.giaTri) || 0,
+            trangThai: newHd.trangThai || 'Bản nháp',
+            buocDuyet: 'soan_thao' as const,
+          };
+      setContracts(prev => [item, ...prev]);
+      NotificationExtension.Success('Đã tạo hợp đồng thành công!');
+    } catch (err: unknown) {
+      NotificationExtension.Fails(
+        err instanceof Error ? err.message : 'Không thể tạo hợp đồng.'
+      );
+    }
   };
 
-  const handleUpdateHopDong = (updatedHd: HopDongItem) => {
-    setContracts(prev => prev.map(c => c.id === updatedHd.id ? updatedHd : c));
+  const handleUpdateHopDong = async (updatedHd: HopDongItem) => {
+    try {
+      await updateContract(updatedHd.id, {
+        contract_number: updatedHd.soHopDong,
+        customer_name: updatedHd.khachHang,
+        project_name: updatedHd.tenDuAn,
+        date: updatedHd.ngayKy,
+        vendor_representative: updatedHd.nguoiLap,
+        total_after_tax: Number(updatedHd.giaTri) || 0,
+        status: updatedHd.trangThai,
+      });
+      setContracts(prev => prev.map(c => c.id === updatedHd.id ? updatedHd : c));
+      NotificationExtension.Success('Đã cập nhật hợp đồng thành công!');
+    } catch (err: unknown) {
+      NotificationExtension.Fails(
+        err instanceof Error ? err.message : 'Không thể cập nhật hợp đồng.'
+      );
+    }
   };
 
-  const handleDeleteHopDong = () => {
-    if (deletingHopDong) {
+  const handleDeleteHopDong = async () => {
+    if (!deletingHopDong) return;
+    try {
+      await deleteContract(deletingHopDong.id);
       setContracts(prev => prev.filter(c => c.id !== deletingHopDong.id));
       setSelectedIds(prev => prev.filter(id => id !== deletingHopDong.id));
+      NotificationExtension.Success(`Đã xóa hợp đồng "${deletingHopDong.soHopDong}"!`);
+    } catch (err: unknown) {
+      NotificationExtension.Fails(
+        err instanceof Error ? err.message : 'Không thể xóa hợp đồng.'
+      );
     }
   };
 
@@ -183,9 +288,9 @@ export default function HopDong() {
 
   // Metrics
   const totalValue = contracts.reduce((sum, item) => sum + item.giaTri, 0);
-  const totalCount = 3; // Fixed reference card count = 3
-  const activeCount = 1;
-  const doneCount = 0;
+  const totalCount = contracts.length;
+  const activeCount = contracts.filter(c => c.trangThai === 'Đang triển khai').length;
+  const doneCount = contracts.filter(c => c.trangThai === 'Đã hoàn thành').length;
 
   const formatTongGiaTri = (val: number) => {
     if (val === 0) return '0';
@@ -505,48 +610,14 @@ export default function HopDong() {
         </div>
 
         {/* PAGINATION FOOTER */}
-        <div className="shrink-0 border-t border-slate-100 px-3 sm:px-4 py-2 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-slate-500 bg-slate-50/60">
-          <div className="text-center sm:text-left">
-            Hiển thị <span className="font-bold text-slate-700">{totalFiltered > 0 ? startIndex + 1 : 0}</span> - <span className="font-bold text-slate-700">{endIndex}</span> trên tổng số <span className="font-bold text-slate-700">{totalFiltered}</span> hợp đồng
-          </div>
-
-          <div className="flex flex-wrap items-center justify-center gap-1">
-            <button
-              type="button"
-              disabled={currentPage === 1}
-              onClick={() => setCurrentPage(p => Math.max(p - 1, 1))}
-              className="px-2 py-1 rounded border border-slate-200 bg-white hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed text-xs font-semibold text-slate-600 flex items-center gap-1 transition-colors cursor-pointer active:scale-95"
-            >
-              <IconChevronLeft size={13} />
-              <span>Trước</span>
-            </button>
-
-            {Array.from({ length: totalPages }, (_, i) => i + 1).map(page => (
-              <button
-                key={page}
-                type="button"
-                onClick={() => setCurrentPage(page)}
-                className={`w-7 h-7 rounded text-xs font-bold transition-all cursor-pointer active:scale-95 ${
-                  currentPage === page
-                    ? 'bg-[#406c89] text-white shadow-2xs'
-                    : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'
-                }`}
-              >
-                {page}
-              </button>
-            ))}
-
-            <button
-              type="button"
-              disabled={currentPage === totalPages}
-              onClick={() => setCurrentPage(p => Math.min(p + 1, totalPages))}
-              className="px-2 py-1 rounded border border-slate-200 bg-white hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed text-xs font-semibold text-slate-600 flex items-center gap-1 transition-colors cursor-pointer active:scale-95"
-            >
-              <span>Sau</span>
-              <IconChevronRight size={13} />
-            </button>
-          </div>
-        </div>
+        <Pagination
+          currentPage={currentPage}
+          totalPages={totalPages}
+          totalItems={totalFiltered}
+          itemsPerPage={ITEMS_PER_PAGE}
+          itemName="hợp đồng"
+          onPageChange={setCurrentPage}
+        />
       </div>
 
       {/* Modals */}

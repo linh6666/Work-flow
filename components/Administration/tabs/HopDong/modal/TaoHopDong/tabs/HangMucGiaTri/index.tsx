@@ -1,7 +1,7 @@
 "use client";
 
-import React, { useState } from 'react';
-import { IconReceipt, IconChevronDown } from '@tabler/icons-react';
+import React, { useState, useEffect } from 'react';
+import { IconChevronDown } from '@tabler/icons-react';
 
 export interface HangMucItem {
   id: string;
@@ -35,7 +35,6 @@ export default function HangMucGiaTriTab({
   vatPercent: propVatPercent,
   setVatPercent: propSetVatPercent,
 }: HangMucGiaTriTabProps) {
-  const [baoGiaDuyet, setBaoGiaDuyet] = useState('');
   const [tenMoHinhDuAn, setTenMoHinhDuAn] = useState(propTenDuAn || '');
   const [tyLe, setTyLe] = useState(propTyLe || '1/800');
   const [kichThuoc, setKichThuoc] = useState(propKichThuoc || '2650X1900MM');
@@ -43,6 +42,22 @@ export default function HangMucGiaTriTab({
   const [giaTriTruocThue, setGiaTriTruocThue] = useState<number>(propSubtotal || 0);
   const [vatPercent, setVatPercent] = useState<number>(propVatPercent || 8);
   const [trangThai, setTrangThai] = useState('Bản nháp');
+
+  useEffect(() => {
+    if (propTenDuAn !== undefined) setTenMoHinhDuAn(propTenDuAn);
+  }, [propTenDuAn]);
+
+  useEffect(() => {
+    if (propTyLe !== undefined) setTyLe(propTyLe);
+  }, [propTyLe]);
+
+  useEffect(() => {
+    if (propKichThuoc !== undefined) setKichThuoc(propKichThuoc);
+  }, [propKichThuoc]);
+
+  useEffect(() => {
+    if (propVatPercent !== undefined) setVatPercent(propVatPercent);
+  }, [propVatPercent]);
 
   // Helper calculations
   const tienVat = (giaTriTruocThue * vatPercent) / 100;
@@ -70,32 +85,6 @@ export default function HangMucGiaTriTab({
 
   return (
     <div className="space-y-4 animate-fade-in text-xs text-slate-700">
-      
-      {/* SECTION 1: NẠP TỪ BÁO GIÁ ĐÃ ĐƯỢC PGĐ DUYỆT */}
-      <div className="bg-[#f4f6ff]/60 border border-[#dbe0fe] rounded-2xl p-4 space-y-2.5 select-none">
-        <div className="flex items-center gap-2 text-[#406c89] font-bold text-xs tracking-wide uppercase">
-          <IconReceipt size={18} className="text-[#406c89]" />
-          <span>NẠP TỪ BÁO GIÁ ĐÃ ĐƯỢC PGĐ DUYỆT</span>
-        </div>
-
-        <div className="relative">
-          <select
-            value={baoGiaDuyet}
-            onChange={(e) => setBaoGiaDuyet(e.target.value)}
-            className="w-full text-xs bg-white border border-slate-200/90 rounded-xl px-3.5 py-2.5 text-slate-700 focus:outline-none focus:ring-1 focus:ring-[#406c89] appearance-none cursor-pointer pr-9"
-          >
-            <option value="" disabled hidden>
-              Chọn báo giá đã duyệt để tự điền dữ liệu...
-            </option>
-            <option value="bg-01">BG-2026/001 - Quy hoạch Sunshine City (150.000.000đ)</option>
-            <option value="bg-02">BG-2026/002 - Sa bàn Masterise Grand Park (280.000.000đ)</option>
-          </select>
-          <div className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none">
-            <IconChevronDown size={16} />
-          </div>
-        </div>
-      </div>
-
       {/* FIELD 2: Tên mô hình / dự án */}
       <div className="space-y-1.5">
         <label className="block text-xs font-semibold text-slate-700">

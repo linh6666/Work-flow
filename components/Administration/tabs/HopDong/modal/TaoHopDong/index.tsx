@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   IconX,
   IconSignature,
@@ -11,9 +11,12 @@ import {
   IconPaperclip,
   IconArrowRight,
   IconDownload,
+  IconUpload,
   IconChevronDown,
   IconCheck
 } from '@tabler/icons-react';
+import { getQuotationList, QuotationRecord } from '@/api/apiGetQuotation';
+import { getContractTemplates, ContractTemplateEntity } from '@/api/apiContractTemplate';
 
 import ThongTinChungTab from './tabs/ThongTinChung';
 import HangMucGiaTriTab, { HangMucItem } from './tabs/HangMucGiaTri';
@@ -34,11 +37,31 @@ export default function TaoHopDongModal({ isOpen, onClose, onSave }: TaoHopDongM
   const [activeTab, setActiveTab] = useState<TabType>('info');
   const [ngonNgu, setNgonNgu] = useState<'VN' | 'GB' | 'VNGB'>('VN');
   const [mauHopDongCoSan, setMauHopDongCoSan] = useState('');
+  const [contractTemplates, setContractTemplates] = useState<ContractTemplateEntity[]>([]);
+  const [customerContractFile, setCustomerContractFile] = useState<File | null>(null);
+  const customerFileInputRef = useRef<HTMLInputElement>(null);
+  const [approvedQuotations, setApprovedQuotations] = useState<QuotationRecord[]>([]);
+  const [selectedQuotationId, setSelectedQuotationId] = useState('');
 
   useEffect(() => {
-    if (isOpen) {
-      setActiveTab('info');
-    }
+    if (!isOpen) return;
+    setActiveTab('info');
+    let cancelled = false;
+    Promise.all([
+      getQuotationList(200),
+      getContractTemplates(200).catch(() => [] as ContractTemplateEntity[]),
+    ]).then(([list, templates]) => {
+      if (cancelled) return;
+      const approved = list.filter((q) => {
+        const s = `${q.approval_status || ''} ${q.status || ''}`.toLowerCase();
+        return s.includes('đã duyệt') || s.includes('approved');
+      });
+      setApprovedQuotations(approved.length > 0 ? approved : list);
+      setContractTemplates(templates);
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [isOpen]);
 
   // --- Tab 1 State: Thông tin chung ---
@@ -60,9 +83,7 @@ export default function TaoHopDongModal({ isOpen, onClose, onSave }: TaoHopDongM
   const [vatPercent, setVatPercent] = useState(8);
 
   // --- Tab 4 State: Điều khoản & Thanh toán ---
-  const [dieuKhoan, setDieuKhoan] = useState(
-    'Tạm ứng: 50% ngay sau khi ký hợp đồng. Thanh toán lần 1: 40% sau khi đạt 90% khối lượng công việc. Thanh toán cuối cùng: 10% sau khi bàn giao nghiệm thu.'
-  );
+  const [dieuKhoan, setDieuKhoan] = useState('');
 
   // --- Tab 5 State: Hồ sơ kèm theo ---
   const [filesAttached, setFilesAttached] = useState<string[]>([]);
@@ -106,6 +127,45 @@ export default function TaoHopDongModal({ isOpen, onClose, onSave }: TaoHopDongM
     setHangMucs((prev) => prev.filter((hm) => hm.id !== id));
   };
 
+  const handleSelectTemplate = (templateId: string) => {
+    setMauHopDongCoSan(templateId);
+    const tpl = contractTemplates.find((item) => item.id === templateId);
+    if (!tpl) return;
+    const lang = (tpl.contract_language || '').toLowerCase();
+    if (lang === 'en') setNgonNgu('GB');
+    else if (lang === 'vi_en' || lang === 'vi-en') setNgonNgu('VNGB');
+    else if (lang === 'vi') setNgonNgu('VN');
+
+    const rawContent = lang === 'en' ? tpl.content_en : tpl.content_vi;
+    if (rawContent && !rawContent.startsWith('http')) {
+      setDieuKhoan(rawContent);
+    }
+  };
+
+  const handleSelectQuotation = (quotationId: string) => {
+    setSelectedQuotationId(quotationId);
+    const q = approvedQuotations.find((item) => item.id === quotationId);
+    if (!q) return;
+    if (q.customer_name) setKhachHang(q.customer_name);
+    if (q.project_name) {
+      setTenDuAn(q.project_name);
+      setTenHopDong(q.project_name);
+    }
+    if (q.scale) setTyLe(q.scale);
+    if (q.size) setKichThuoc(q.size);
+    if (q.discount_percent !== undefined) setChietKhauPercent(Number(q.discount_percent) || 0);
+    if (q.vat_percent !== undefined) setVatPercent(Number(q.vat_percent) || 8);
+    if (q.terms) setDieuKhoan(q.terms);
+  };
+
+  const handleSelectCustomerFile = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setCustomerContractFile(file);
+    setFilesAttached((prev) => (prev.includes(file.name) ? prev : [...prev, file.name]));
+    e.target.value = '';
+  };
+
   const handleSubmit = (e?: React.FormEvent) => {
     if (e) e.preventDefault();
 
@@ -131,19 +191,19 @@ export default function TaoHopDongModal({ isOpen, onClose, onSave }: TaoHopDongM
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4 sm:p-6 animate-fade-in">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-xs p-2 sm:p-3 animate-fade-in">
       {/* Modal Container */}
-      <div className="bg-white rounded-2xl shadow-2xl border border-slate-100 w-full max-w-6xl overflow-hidden animate-scale-up flex flex-col h-[92vh] max-h-[92vh]">
+      <div className="bg-white rounded-2xl shadow-2xl border border-slate-100 w-full max-w-[96vw] xl:max-w-[1400px] overflow-hidden animate-scale-up flex flex-col h-[96vh] max-h-[96vh]">
         
         {/* Header */}
-        <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/60 shrink-0">
-          <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-[#406c89]/10 text-[#406c89] flex items-center justify-center shrink-0">
-              <IconSignature size={20} />
+        <div className="px-5 py-2.5 border-b border-slate-100 flex items-center justify-between bg-slate-50/60 shrink-0">
+          <div className="flex items-center gap-2">
+            <div className="w-7 h-7 rounded-lg bg-[#406c89]/10 text-[#406c89] flex items-center justify-center shrink-0">
+              <IconSignature size={16} />
             </div>
             <div>
-              <h3 className="font-bold text-slate-900 text-base tracking-tight">Tạo hợp đồng</h3>
-              <p className="text-[11px] text-slate-400 font-normal">Khởi tạo và cấu hình hợp đồng sản xuất mô hình</p>
+              <h3 className="font-bold text-slate-900 text-sm tracking-tight leading-tight">Tạo hợp đồng</h3>
+              <p className="text-[10.5px] text-slate-400 font-normal">Khởi tạo và cấu hình hợp đồng sản xuất mô hình</p>
             </div>
           </div>
 
@@ -152,63 +212,63 @@ export default function TaoHopDongModal({ isOpen, onClose, onSave }: TaoHopDongM
             onClick={onClose}
             className="text-slate-400 hover:text-slate-600 transition-colors cursor-pointer p-1"
           >
-            <IconX size={18} />
+            <IconX size={16} />
           </button>
         </div>
 
         {/* TOP BANNER ABOVE TABS: Ngôn ngữ HĐ & Tạo từ mẫu hợp đồng có sẵn */}
-        <div className="px-6 pt-4 pb-3 space-y-3.5 border-b border-slate-100 bg-white shrink-0 select-none">
+        <div className="px-5 py-2 space-y-2 border-b border-slate-100 bg-white shrink-0 max-h-[34vh] overflow-y-auto select-none">
           {/* Row 1: Ngôn ngữ HĐ */}
-          <div className="flex items-center gap-3">
-            <span className="text-xs font-semibold text-slate-600 shrink-0">Ngôn ngữ HĐ:</span>
-            <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2">
+            <span className="text-[11px] font-semibold text-slate-600 shrink-0">Ngôn ngữ HĐ:</span>
+            <div className="flex items-center gap-1.5">
               <button
                 type="button"
                 onClick={() => setNgonNgu('VN')}
-                className={`px-4 py-2 rounded-xl text-xs flex items-center gap-1.5 transition-all cursor-pointer ${
+                className={`px-2.5 py-1 rounded-lg text-[11px] flex items-center gap-1 transition-all cursor-pointer ${
                   ngonNgu === 'VN'
                     ? 'bg-[#406c89] text-white font-bold shadow-xs'
                     : 'bg-white border border-slate-200/90 text-slate-700 hover:bg-slate-50 font-semibold shadow-2xs'
                 }`}
               >
-                <span className="text-[10px] opacity-80 uppercase font-mono">VN</span>
+                <span className="text-[9.5px] opacity-80 uppercase font-mono">VN</span>
                 <span>Tiếng Việt</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => setNgonNgu('GB')}
-                className={`px-4 py-2 rounded-xl text-xs flex items-center gap-1.5 transition-all cursor-pointer ${
+                className={`px-2.5 py-1 rounded-lg text-[11px] flex items-center gap-1 transition-all cursor-pointer ${
                   ngonNgu === 'GB'
                     ? 'bg-[#406c89] text-white font-bold shadow-xs'
                     : 'bg-white border border-slate-200/90 text-slate-700 hover:bg-slate-50 font-semibold shadow-2xs'
                 }`}
               >
-                <span className="text-[10px] opacity-80 uppercase font-mono">GB</span>
+                <span className="text-[9.5px] opacity-80 uppercase font-mono">GB</span>
                 <span>Tiếng Anh</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => setNgonNgu('VNGB')}
-                className={`px-4 py-2 rounded-xl text-xs flex items-center gap-1.5 transition-all cursor-pointer ${
+                className={`px-2.5 py-1 rounded-lg text-[11px] flex items-center gap-1 transition-all cursor-pointer ${
                   ngonNgu === 'VNGB'
                     ? 'bg-[#406c89] text-white font-bold shadow-xs'
                     : 'bg-white border border-slate-200/90 text-slate-700 hover:bg-slate-50 font-semibold shadow-2xs'
                 }`}
               >
-                <span className="text-[10px] opacity-80 uppercase font-mono">VNGB</span>
+                <span className="text-[9.5px] opacity-80 uppercase font-mono">VNGB</span>
                 <span>Việt - Anh</span>
               </button>
             </div>
           </div>
 
           {/* Row 2: Card Green Accent - TẠO TỪ MẪU HỢP ĐỒNG CÓ SẴN */}
-          <div className="bg-[#f0fdf4]/90 border border-[#86efac] rounded-xl p-2.5 space-y-1.5">
-            <div className="flex items-center gap-1.5 text-emerald-800 font-bold text-[11px] tracking-wide uppercase">
+          <div className="bg-[#f0fdf4]/90 border border-[#86efac] rounded-lg p-2 space-y-1">
+            <div className="flex items-center gap-1.5 text-emerald-800 font-bold text-[10.5px] tracking-wide uppercase">
               <div className="flex items-center gap-1 text-emerald-700">
-                <IconDownload size={13} />
-                <IconClipboardList size={13} />
+                <IconDownload size={12} />
+                <IconClipboardList size={12} />
               </div>
               <span>TẠO TỪ MẪU HỢP ĐỒNG CÓ SẴN</span>
             </div>
@@ -216,42 +276,115 @@ export default function TaoHopDongModal({ isOpen, onClose, onSave }: TaoHopDongM
             <div className="relative">
               <select
                 value={mauHopDongCoSan}
-                onChange={(e) => setMauHopDongCoSan(e.target.value)}
-                className="w-full text-xs bg-white border border-slate-200/90 rounded-lg px-3 py-1.5 text-slate-700 focus:outline-none focus:ring-1 focus:ring-emerald-500 appearance-none cursor-pointer pr-8"
+                onChange={(e) => handleSelectTemplate(e.target.value)}
+                className="w-full text-[11px] bg-white border border-slate-200/90 rounded-md px-2.5 py-1 text-slate-700 focus:outline-none focus:ring-1 focus:ring-emerald-500 appearance-none cursor-pointer pr-7"
               >
-                <option value="" disabled hidden>
+                <option value="">
                   Chọn mẫu để tải nội dung hợp đồng...
                 </option>
-                <option value="mau-01">Mẫu 01: Hợp đồng sản xuất mô hình quy hoạch tổng thể</option>
-                <option value="mau-02">Mẫu 02: Hợp đồng chế tác sa bàn kiến trúc dự án</option>
-                <option value="mau-03">Mẫu 03: Hợp đồng sản xuất mô hình nội thất thương mại</option>
+                {contractTemplates.map((tpl) => (
+                  <option key={tpl.id} value={tpl.id}>
+                    {tpl.template_name || tpl.id}
+                    {tpl.contract_language ? ` (${tpl.contract_language.toUpperCase()})` : ''}
+                  </option>
+                ))}
               </select>
-              <div className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none">
-                <IconChevronDown size={13} />
+              <div className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none">
+                <IconChevronDown size={12} />
               </div>
             </div>
 
-            <div className="flex items-center gap-1 text-[11px] text-emerald-700 font-medium">
-              <IconCheck size={13} className="text-emerald-600 shrink-0" />
+            <div className="flex items-center gap-1 text-[10.5px] text-emerald-700 font-medium">
+              <IconCheck size={12} className="text-emerald-600 shrink-0" />
               <span>Nội dung hợp đồng sẽ được tải từ mẫu đã chọn</span>
+            </div>
+          </div>
+
+          {/* Row 3: Card Rose Accent - LẬP HỢP ĐỒNG THEO MẪU KHÁCH HÀNG GỬI */}
+          <div className="bg-[#fff5f7]/70 border border-[#fbcfe8] rounded-lg p-2 space-y-1">
+            <div className="flex items-center gap-1.5 text-purple-900 font-bold text-[10.5px] tracking-wide uppercase">
+              <IconUpload size={12} className="text-purple-700 shrink-0" />
+              <span>LẬP HỢP ĐỒNG THEO MẪU KHÁCH HÀNG GỬI</span>
+            </div>
+            <p className="text-[10.5px] text-slate-600 leading-snug">
+              Tải lên file hợp đồng mà Khách hàng gửi, AI sẽ trích xuất điều khoản và thông tin để bạn chỉnh sửa cho phù hợp hai bên.
+            </p>
+            <div className="flex flex-wrap items-center gap-2 pt-0.5">
+              <input
+                ref={customerFileInputRef}
+                type="file"
+                accept=".doc,.docx,.pdf,.txt"
+                onChange={handleSelectCustomerFile}
+                className="hidden"
+              />
+              <button
+                type="button"
+                onClick={() => customerFileInputRef.current?.click()}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-purple-300 bg-white hover:bg-purple-50 text-purple-700 text-[11px] font-semibold transition-colors cursor-pointer shadow-2xs"
+              >
+                <IconUpload size={12} />
+                <span>Chọn file hợp đồng của Khách hàng</span>
+              </button>
+              {customerContractFile && (
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white border border-purple-200 text-[10.5px] text-slate-700 font-medium">
+                  <span className="max-w-[240px] truncate">{customerContractFile.name}</span>
+                  <button
+                    type="button"
+                    onClick={() => setCustomerContractFile(null)}
+                    aria-label="Xóa file đã chọn"
+                    className="text-slate-400 hover:text-rose-500 cursor-pointer"
+                  >
+                    <IconX size={11} />
+                  </button>
+                </span>
+              )}
+            </div>
+          </div>
+
+          {/* Row 4: Card Slate Accent - NẠP TỪ BÁO GIÁ ĐÃ ĐƯỢC PGĐ DUYỆT */}
+          <div className="bg-slate-50/70 border border-slate-200 rounded-lg p-2 space-y-1">
+            <div className="flex items-center gap-1.5 text-slate-700 font-bold text-[10.5px] tracking-wide uppercase">
+              <IconFileText size={12} className="text-slate-600 shrink-0" />
+              <span>NẠP TỪ BÁO GIÁ ĐÃ ĐƯỢC PGĐ DUYỆT</span>
+            </div>
+
+            <div className="relative">
+              <IconFileText size={12} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+              <select
+                value={selectedQuotationId}
+                onChange={(e) => handleSelectQuotation(e.target.value)}
+                className="w-full text-[11px] bg-white border border-slate-200/90 rounded-md pl-7 pr-7 py-1 text-slate-700 focus:outline-none focus:ring-1 focus:ring-[#406c89] appearance-none cursor-pointer"
+              >
+                <option value="">
+                  Chọn báo giá đã duyệt để tự điền dữ liệu...
+                </option>
+                {approvedQuotations.map((q) => (
+                  <option key={q.id} value={q.id}>
+                    {[q.quote_number || q.code, q.project_name, q.customer_name].filter(Boolean).join(' - ') || q.id}
+                  </option>
+                ))}
+              </select>
+              <div className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none">
+                <IconChevronDown size={12} />
+              </div>
             </div>
           </div>
         </div>
 
         {/* Top 5 Horizontal Tabs Navigation Bar */}
-        <div className="px-6 border-b border-slate-100 flex items-center gap-6 overflow-x-auto no-scrollbar bg-white shrink-0 pt-3 select-none">
+        <div className="px-5 border-b border-slate-100 flex items-center gap-4 overflow-x-auto no-scrollbar bg-white shrink-0 pt-2 select-none">
           
           {/* Tab 1: Thông tin chung */}
           <button
             type="button"
             onClick={() => setActiveTab('info')}
-            className={`pb-3 border-b-2 flex items-center gap-2 text-xs sm:text-sm whitespace-nowrap cursor-pointer transition-all ${
+            className={`pb-2 border-b-2 flex items-center gap-1.5 text-[11px] sm:text-xs whitespace-nowrap cursor-pointer transition-all ${
               activeTab === 'info'
                 ? 'border-[#406c89] text-[#406c89] font-bold -mb-px'
                 : 'border-transparent text-slate-500 hover:text-slate-800 font-semibold -mb-px'
             }`}
           >
-            <IconClipboardList size={18} />
+            <IconClipboardList size={14} />
             <span>Thông tin chung</span>
           </button>
 
@@ -259,15 +392,15 @@ export default function TaoHopDongModal({ isOpen, onClose, onSave }: TaoHopDongM
           <button
             type="button"
             onClick={() => setActiveTab('items')}
-            className={`pb-3 border-b-2 flex items-center gap-2 text-xs sm:text-sm whitespace-nowrap cursor-pointer transition-all ${
+            className={`pb-2 border-b-2 flex items-center gap-1.5 text-[11px] sm:text-xs whitespace-nowrap cursor-pointer transition-all ${
               activeTab === 'items'
                 ? 'border-[#406c89] text-[#406c89] font-bold -mb-px'
                 : 'border-transparent text-slate-500 hover:text-slate-800 font-semibold -mb-px'
             }`}
           >
-            <IconCoin size={18} className="text-amber-600" />
+            <IconCoin size={14} className="text-amber-600" />
             <span>Hạng mục & Giá trị</span>
-            <span className={`text-[11px] font-bold px-2 py-0.5 rounded-full ${
+            <span className={`text-[10px] font-bold px-1.5 py-0 rounded-full ${
               activeTab === 'items' ? 'bg-[#406c89]/10 text-[#406c89]' : 'bg-slate-100 text-slate-600'
             }`}>
               {hangMucs.length}
@@ -278,13 +411,13 @@ export default function TaoHopDongModal({ isOpen, onClose, onSave }: TaoHopDongM
           <button
             type="button"
             onClick={() => setActiveTab('payment')}
-            className={`pb-3 border-b-2 flex items-center gap-2 text-xs sm:text-sm whitespace-nowrap cursor-pointer transition-all ${
+            className={`pb-2 border-b-2 flex items-center gap-1.5 text-[11px] sm:text-xs whitespace-nowrap cursor-pointer transition-all ${
               activeTab === 'payment'
                 ? 'border-[#406c89] text-[#406c89] font-bold -mb-px'
                 : 'border-transparent text-slate-500 hover:text-slate-800 font-semibold -mb-px'
             }`}
           >
-            <IconCreditCard size={18} className={activeTab === 'payment' ? 'text-[#406c89]' : 'text-slate-400'} />
+            <IconCreditCard size={14} className={activeTab === 'payment' ? 'text-[#406c89]' : 'text-slate-400'} />
             <span>Tính tiền thanh toán</span>
           </button>
 
@@ -292,13 +425,13 @@ export default function TaoHopDongModal({ isOpen, onClose, onSave }: TaoHopDongM
           <button
             type="button"
             onClick={() => setActiveTab('terms')}
-            className={`pb-3 border-b-2 flex items-center gap-2 text-xs sm:text-sm whitespace-nowrap cursor-pointer transition-all ${
+            className={`pb-2 border-b-2 flex items-center gap-1.5 text-[11px] sm:text-xs whitespace-nowrap cursor-pointer transition-all ${
               activeTab === 'terms'
                 ? 'border-[#406c89] text-[#406c89] font-bold -mb-px'
                 : 'border-transparent text-slate-500 hover:text-slate-800 font-semibold -mb-px'
             }`}
           >
-            <IconFileText size={18} />
+            <IconFileText size={14} />
             <span>Điều khoản & Thanh toán</span>
           </button>
 
@@ -306,13 +439,13 @@ export default function TaoHopDongModal({ isOpen, onClose, onSave }: TaoHopDongM
           <button
             type="button"
             onClick={() => setActiveTab('files')}
-            className={`pb-3 border-b-2 flex items-center gap-2 text-xs sm:text-sm whitespace-nowrap cursor-pointer transition-all ${
+            className={`pb-2 border-b-2 flex items-center gap-1.5 text-[11px] sm:text-xs whitespace-nowrap cursor-pointer transition-all ${
               activeTab === 'files'
-                ? 'border-amber-500 text-amber-900 font-bold -mb-px bg-amber-50/70 px-3 py-1 rounded-t-lg'
-                : 'border-transparent text-amber-800/80 hover:text-amber-900 font-semibold -mb-px bg-amber-50/40 px-3 py-1 rounded-t-lg'
+                ? 'border-amber-500 text-amber-900 font-bold -mb-px bg-amber-50/70 px-2.5 py-1 rounded-t-lg'
+                : 'border-transparent text-amber-800/80 hover:text-amber-900 font-semibold -mb-px bg-amber-50/40 px-2.5 py-1 rounded-t-lg'
             }`}
           >
-            <IconPaperclip size={18} className="text-amber-700" />
+            <IconPaperclip size={14} className="text-amber-700" />
             <span>Hồ sơ kèm theo ({filesAttached.length} đã chọn)</span>
           </button>
 

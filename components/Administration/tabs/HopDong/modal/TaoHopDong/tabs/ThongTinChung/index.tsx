@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useState } from 'react';
-import { IconCalendar, IconChevronDown } from '@tabler/icons-react';
+import React, { useState, useEffect, useRef } from 'react';
+import { IconCalendar, IconChevronDown, IconCheck } from '@tabler/icons-react';
+import { getCustomerList, CustomerRecord } from '@/api/apiGetCustomer';
 
 export interface ThongTinChungTabProps {
   soHopDong?: string;
@@ -26,7 +27,11 @@ export default function ThongTinChungTab({
   const [ngayKy, setNgayKy] = useState(propNgayKy || '2026-07-20');
 
   // State for Bên A (Khách hàng)
+  const [customers, setCustomers] = useState<CustomerRecord[]>([]);
   const [chonKH, setChonKH] = useState('');
+  const [isCustomerDropdownOpen, setIsCustomerDropdownOpen] = useState(false);
+  const [customerSearch, setCustomerSearch] = useState('');
+  const customerDropdownRef = useRef<HTMLDivElement>(null);
   const [tenCongTyBenA, setTenCongTyBenA] = useState(propKhachHang || '');
   const [diaChiBenA, setDiaChiBenA] = useState('');
   const [daiDienBenA, setDaiDienBenA] = useState('');
@@ -35,6 +40,33 @@ export default function ThongTinChungTab({
   const [maSoThueBenA, setMaSoThueBenA] = useState('');
   const [soTaiKhoanBenA, setSoTaiKhoanBenA] = useState('');
   const [nganHangBenA, setNganHangBenA] = useState('');
+
+  useEffect(() => {
+    let cancelled = false;
+    getCustomerList(500).then((list) => {
+      if (!cancelled) setCustomers(list);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (propKhachHang !== undefined) {
+      setTenCongTyBenA(propKhachHang);
+    }
+  }, [propKhachHang]);
+
+  useEffect(() => {
+    if (!isCustomerDropdownOpen) return;
+    const handleClickOutside = (event: MouseEvent) => {
+      if (customerDropdownRef.current && !customerDropdownRef.current.contains(event.target as Node)) {
+        setIsCustomerDropdownOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, [isCustomerDropdownOpen]);
 
   const handleSoHopDongChange = (val: string) => {
     setSoHopDong(val);
@@ -49,6 +81,24 @@ export default function ThongTinChungTab({
   const handleTenCongTyChange = (val: string) => {
     setTenCongTyBenA(val);
     if (propSetKhachHang) propSetKhachHang(val);
+  };
+
+  const handleSelectCustomer = (customerId: string) => {
+    setChonKH(customerId);
+    setIsCustomerDropdownOpen(false);
+    setCustomerSearch('');
+    const customer = customers.find((c) => c.id === customerId);
+    if (!customer) return;
+    handleTenCongTyChange(customer.name || '');
+    setDiaChiBenA(customer.address || '');
+    setDaiDienBenA(customer.legal_representative || customer.contact_person || '');
+    if (customer.legal_representative_title) {
+      setChucDanhBenA(customer.legal_representative_title);
+    }
+    setDienThoaiBenA(customer.phone || '');
+    setMaSoThueBenA(customer.tax_code || '');
+    setSoTaiKhoanBenA(customer.bank_account || '');
+    setNganHangBenA(customer.bank_name || '');
   };
 
   return (
@@ -99,31 +149,65 @@ export default function ThongTinChungTab({
         </h4>
 
         {/* Field 1: Chọn từ danh sách KH */}
-        <div className="space-y-1.5">
+        <div className="space-y-1.5" ref={customerDropdownRef}>
           <label className="block text-xs font-semibold text-slate-700">
             Chọn từ danh sách KH
           </label>
           <div className="relative">
-            <select
-              value={chonKH}
-              onChange={(e) => {
-                setChonKH(e.target.value);
-                if (e.target.value === 'kh-1') handleTenCongTyChange('Công ty Tập đoàn Vingroup');
-                if (e.target.value === 'kh-2') handleTenCongTyChange('Công ty Cổ phần Tập đoàn Sunshine');
-                if (e.target.value === 'kh-3') handleTenCongTyChange('Công ty Cổ phần Masterise Homes');
-              }}
-              className="w-full text-xs bg-white border border-slate-200/90 rounded-xl px-3.5 py-2.5 text-slate-700 focus:outline-none focus:ring-1 focus:ring-[#406c89] appearance-none cursor-pointer pr-9"
+            <button
+              type="button"
+              onClick={() => setIsCustomerDropdownOpen((prev) => !prev)}
+              className="w-full text-left text-xs bg-white border border-slate-200/90 rounded-xl px-3.5 py-2.5 text-slate-700 focus:outline-none focus:ring-1 focus:ring-[#406c89] cursor-pointer pr-9 flex items-center justify-between"
             >
-              <option value="" disabled hidden>
-                Chọn khách hàng...
-              </option>
-              <option value="kh-1">Công ty Tập đoàn Vingroup</option>
-              <option value="kh-2">Công ty Cổ phần Tập đoàn Sunshine</option>
-              <option value="kh-3">Công ty Cổ phần Masterise Homes</option>
-            </select>
-            <div className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none">
-              <IconChevronDown size={16} />
-            </div>
+              <span className={`truncate ${chonKH ? 'text-slate-800 font-medium' : 'text-slate-400'}`}>
+                {customers.find((c) => c.id === chonKH)?.name || 'Chọn khách hàng...'}
+              </span>
+              <IconChevronDown
+                size={16}
+                className={`absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 transition-transform ${
+                  isCustomerDropdownOpen ? 'rotate-180' : ''
+                }`}
+              />
+            </button>
+
+            {isCustomerDropdownOpen && (
+              <div className="absolute left-0 right-0 top-full mt-1 z-30 rounded-xl border border-slate-200 bg-white shadow-xl overflow-hidden">
+                <div className="p-2 border-b border-slate-100 bg-slate-50/60">
+                  <input
+                    type="text"
+                    value={customerSearch}
+                    onChange={(e) => setCustomerSearch(e.target.value)}
+                    placeholder="Tìm tên khách hàng..."
+                    className="w-full text-xs bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-slate-700 focus:outline-none focus:ring-1 focus:ring-[#406c89]"
+                    autoFocus
+                  />
+                </div>
+                <div className="max-h-56 overflow-y-auto py-1">
+                  {customers
+                    .filter((customer) => {
+                      const q = customerSearch.trim().toLowerCase();
+                      if (!q) return true;
+                      return (
+                        (customer.name || '').toLowerCase().includes(q) ||
+                        (customer.code || '').toLowerCase().includes(q)
+                      );
+                    })
+                    .map((customer) => (
+                      <button
+                        key={customer.id}
+                        type="button"
+                        onClick={() => handleSelectCustomer(customer.id)}
+                        className={`w-full px-3.5 py-2 text-left text-xs flex items-center justify-between gap-2 hover:bg-slate-50 transition-colors cursor-pointer ${
+                          chonKH === customer.id ? 'bg-[#eef4f7] text-[#406c89] font-semibold' : 'text-slate-700'
+                        }`}
+                      >
+                        <span className="truncate">{customer.name || customer.code || customer.id}</span>
+                        {chonKH === customer.id && <IconCheck size={14} className="shrink-0 text-[#406c89]" />}
+                      </button>
+                    ))}
+                </div>
+              </div>
+            )}
           </div>
         </div>
 

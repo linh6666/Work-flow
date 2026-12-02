@@ -14,6 +14,8 @@ import {
   IconArrowsSort,
   IconX,
   IconCheck,
+  IconCircleCheck,
+  IconCircleX,
 } from '@tabler/icons-react';
 import Pagination from '@/common/pagination';
 import TemplateModal from './modal/QuanLyTemplate';
@@ -21,6 +23,8 @@ import TaoHopDongModal from './modal/TaoHopDong';
 import SuaHopDongModal from './modal/SuaHopDong';
 import XoaHopDongModal from './modal/XoaHopDong';
 import TaoYCSXModal from './modal/TaoYCSX';
+import DuyetHopDongModal from './modal/DuyetHopDong';
+import TuChoiHopDongModal from './modal/TuChoiHopDong';
 import {
   getContracts,
   createContract,
@@ -120,6 +124,9 @@ export default function HopDong() {
   const importInputRef = useRef<HTMLInputElement>(null);
   const [editingHopDong, setEditingHopDong] = useState<HopDongItem | null>(null);
   const [deletingHopDong, setDeletingHopDong] = useState<HopDongItem | null>(null);
+  const [approvingHopDong, setApprovingHopDong] = useState<HopDongItem | null>(null);
+  const [rejectingHopDong, setRejectingHopDong] = useState<HopDongItem | null>(null);
+  const [isApprovalSubmitting, setIsApprovalSubmitting] = useState(false);
 
   const [sortKey, setSortKey] = useState<keyof HopDongItem | null>(null);
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc');
@@ -164,6 +171,43 @@ export default function HopDong() {
       NotificationExtension.Fails(
         err instanceof Error ? err.message : 'Không thể cập nhật trạng thái hợp đồng.'
       );
+    }
+  };
+
+  const handleApproveOrReject = async (
+    target: HopDongItem,
+    action: 'approve' | 'reject',
+    reason?: string
+  ) => {
+    const nextStatus = action === 'approve' ? 'Đang triển khai' : 'Bản nháp';
+    const nextApproval = action === 'approve' ? 'PGĐ đã duyệt' : 'QL KD từ chối';
+    const nextBuocDuyet: HopDongItem['buocDuyet'] = action === 'approve' ? 'trien_khai' : 'soan_thao';
+
+    setIsApprovalSubmitting(true);
+    try {
+      await updateContract(target.id, {
+        status: nextStatus,
+        approval_status: nextApproval,
+        ...(action === 'reject' && reason ? { qlkd_rejection_reason: reason } : {}),
+      });
+      setContracts((prev) =>
+        prev.map((c) =>
+          c.id === target.id ? { ...c, trangThai: nextStatus, buocDuyet: nextBuocDuyet } : c
+        )
+      );
+      if (action === 'approve') setApprovingHopDong(null);
+      else setRejectingHopDong(null);
+      NotificationExtension.Success(
+        action === 'approve'
+          ? `Đã duyệt hợp đồng "${target.soHopDong}"!`
+          : `Đã từ chối hợp đồng "${target.soHopDong}".`
+      );
+    } catch (err: unknown) {
+      NotificationExtension.Fails(
+        err instanceof Error ? err.message : 'Không thể cập nhật trạng thái hợp đồng.'
+      );
+    } finally {
+      setIsApprovalSubmitting(false);
     }
   };
 
@@ -645,46 +689,69 @@ export default function HopDong() {
 
                       {/* Trạng thái – dropdown */}
                       <td className="px-4 py-4 align-top whitespace-nowrap">
-                        <div className="relative inline-block">
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setOpenStatusDropdownId(isOpen ? null : item.id)
-                            }
-                            className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border text-[11px] font-semibold transition-colors cursor-pointer active:scale-95 ${getStatusStyle(item.trangThai)}`}
-                          >
-                            <span>{item.trangThai}</span>
-                            <IconChevronDown
-                              size={12}
-                              className={`opacity-60 transition-transform ${isOpen ? 'rotate-180' : ''}`}
-                            />
-                          </button>
-
-                          {isOpen && (
-                            <>
-                              {/* Overlay to close on outside click */}
-                              <div
-                                className="fixed inset-0 z-20"
-                                onClick={() => setOpenStatusDropdownId(null)}
+                        <div className="flex flex-col items-start gap-1.5">
+                          <div className="relative inline-block">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setOpenStatusDropdownId(isOpen ? null : item.id)
+                              }
+                              className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border text-[11px] font-semibold transition-colors cursor-pointer active:scale-95 ${getStatusStyle(item.trangThai)}`}
+                            >
+                              <span>{item.trangThai}</span>
+                              <IconChevronDown
+                                size={12}
+                                className={`opacity-60 transition-transform ${isOpen ? 'rotate-180' : ''}`}
                               />
-                              <div className="absolute left-0 top-full mt-1 z-30 bg-white border border-slate-200 rounded-lg shadow-lg py-1 min-w-[160px]">
-                                {STATUS_OPTIONS.map((opt) => (
-                                  <button
-                                    key={opt}
-                                    type="button"
-                                    onClick={() => handleSelectStatus(item.id, opt)}
-                                    className="w-full flex items-center justify-between gap-2 px-3 py-1.5 text-left text-xs font-medium hover:bg-slate-50 transition-colors cursor-pointer active:scale-95"
-                                  >
-                                    <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[11px] font-semibold ${getStatusStyle(opt)}`}>
-                                      {opt}
-                                    </span>
-                                    {item.trangThai === opt && (
-                                      <IconCheck size={13} className="text-[#406c89] shrink-0" />
-                                    )}
-                                  </button>
-                                ))}
-                              </div>
-                            </>
+                            </button>
+
+                            {isOpen && (
+                              <>
+                                {/* Overlay to close on outside click */}
+                                <div
+                                  className="fixed inset-0 z-20"
+                                  onClick={() => setOpenStatusDropdownId(null)}
+                                />
+                                <div className="absolute left-0 top-full mt-1 z-30 bg-white border border-slate-200 rounded-lg shadow-lg py-1 min-w-[160px]">
+                                  {STATUS_OPTIONS.map((opt) => (
+                                    <button
+                                      key={opt}
+                                      type="button"
+                                      onClick={() => handleSelectStatus(item.id, opt)}
+                                      className="w-full flex items-center justify-between gap-2 px-3 py-1.5 text-left text-xs font-medium hover:bg-slate-50 transition-colors cursor-pointer active:scale-95"
+                                    >
+                                      <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[11px] font-semibold ${getStatusStyle(opt)}`}>
+                                        {opt}
+                                      </span>
+                                      {item.trangThai === opt && (
+                                        <IconCheck size={13} className="text-[#406c89] shrink-0" />
+                                      )}
+                                    </button>
+                                  ))}
+                                </div>
+                              </>
+                            )}
+                          </div>
+
+                          {item.trangThai === 'Bản nháp' && (
+                            <div className="flex items-center gap-2.5 text-[11px] font-semibold">
+                              <button
+                                type="button"
+                                onClick={() => setApprovingHopDong(item)}
+                                className="inline-flex items-center gap-1 text-emerald-700 hover:text-emerald-800 cursor-pointer transition-colors"
+                              >
+                                <IconCircleCheck size={14} className="text-emerald-600" />
+                                <span>Duyệt</span>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setRejectingHopDong(item)}
+                                className="inline-flex items-center gap-1 text-rose-700 hover:text-rose-800 cursor-pointer transition-colors"
+                              >
+                                <IconCircleX size={14} className="text-rose-600" />
+                                <span>Từ chối</span>
+                              </button>
+                            </div>
                           )}
                         </div>
                       </td>
@@ -736,6 +803,26 @@ export default function HopDong() {
       <TaoYCSXModal
         isOpen={isTaoYCSXModalOpen}
         onClose={() => setIsTaoYCSXModalOpen(false)}
+      />
+
+      <DuyetHopDongModal
+        isOpen={approvingHopDong !== null}
+        hopDong={approvingHopDong}
+        isSubmitting={isApprovalSubmitting}
+        onClose={() => !isApprovalSubmitting && setApprovingHopDong(null)}
+        onConfirm={() => {
+          if (approvingHopDong) return handleApproveOrReject(approvingHopDong, 'approve');
+        }}
+      />
+
+      <TuChoiHopDongModal
+        isOpen={rejectingHopDong !== null}
+        hopDong={rejectingHopDong}
+        isSubmitting={isApprovalSubmitting}
+        onClose={() => !isApprovalSubmitting && setRejectingHopDong(null)}
+        onConfirm={(reason) => {
+          if (rejectingHopDong) return handleApproveOrReject(rejectingHopDong, 'reject', reason);
+        }}
       />
     </div>
   );

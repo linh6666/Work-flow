@@ -77,6 +77,7 @@ export default function TaoHopDongModal({ isOpen, onClose, onSave }: TaoHopDongM
 
   // --- Tab 2 State: Hạng mục & Giá trị ---
   const [hangMucs, setHangMucs] = useState<HangMucItem[]>([]);
+  const [manualSubtotal, setManualSubtotal] = useState(0);
 
   // --- Tab 3 State: Tính tiền thanh toán ---
   const [chietKhauPercent, setChietKhauPercent] = useState(0);
@@ -91,7 +92,10 @@ export default function TaoHopDongModal({ isOpen, onClose, onSave }: TaoHopDongM
   if (!isOpen) return null;
 
   // Calculation helpers
-  const subtotal = hangMucs.reduce((sum, hm) => sum + hm.soLuong * hm.donGia, 0);
+  const subtotal =
+    hangMucs.length > 0
+      ? hangMucs.reduce((sum, hm) => sum + hm.soLuong * hm.donGia, 0)
+      : manualSubtotal;
   const discountVal = (subtotal * chietKhauPercent) / 100;
   const afterDiscount = subtotal - discountVal;
   const vatVal = (afterDiscount * vatPercent) / 100;
@@ -485,7 +489,16 @@ export default function TaoHopDongModal({ isOpen, onClose, onSave }: TaoHopDongM
               onAddHangMuc={handleAddHangMuc}
               onUpdateHangMuc={handleUpdateHangMuc}
               onDeleteHangMuc={handleDeleteHangMuc}
+              tenDuAn={tenDuAn}
+              setTenDuAn={setTenDuAn}
+              tyLe={tyLe}
+              setTyLe={setTyLe}
+              kichThuoc={kichThuoc}
+              setKichThuoc={setKichThuoc}
               subtotal={subtotal}
+              setSubtotal={setManualSubtotal}
+              vatPercent={vatPercent}
+              setVatPercent={setVatPercent}
             />
           )}
 

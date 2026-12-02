@@ -19,6 +19,7 @@ interface HangMucGiaTriTabProps {
   kichThuoc?: string;
   setKichThuoc?: (v: string) => void;
   subtotal?: number;
+  setSubtotal?: (v: number) => void;
   vatPercent?: number;
   setVatPercent?: (v: number) => void;
   [key: string]: any;
@@ -32,6 +33,7 @@ export default function HangMucGiaTriTab({
   kichThuoc: propKichThuoc,
   setKichThuoc: propSetKichThuoc,
   subtotal: propSubtotal,
+  setSubtotal: propSetSubtotal,
   vatPercent: propVatPercent,
   setVatPercent: propSetVatPercent,
 }: HangMucGiaTriTabProps) {
@@ -39,7 +41,9 @@ export default function HangMucGiaTriTab({
   const [tyLe, setTyLe] = useState(propTyLe || '1/800');
   const [kichThuoc, setKichThuoc] = useState(propKichThuoc || '2650X1900MM');
   const [diaChiGiaoHang, setDiaChiGiaoHang] = useState('');
-  const [giaTriTruocThue, setGiaTriTruocThue] = useState<number>(propSubtotal || 0);
+  const [giaTriTruocThue, setGiaTriTruocThue] = useState<string>(
+    propSubtotal && propSubtotal > 0 ? String(propSubtotal) : ''
+  );
   const [vatPercent, setVatPercent] = useState<number>(propVatPercent || 8);
   const [trangThai, setTrangThai] = useState('Bản nháp');
 
@@ -60,8 +64,15 @@ export default function HangMucGiaTriTab({
   }, [propVatPercent]);
 
   // Helper calculations
-  const tienVat = (giaTriTruocThue * vatPercent) / 100;
-  const tongSauThue = giaTriTruocThue + tienVat;
+  const giaTriTruocThueNum = Number(giaTriTruocThue) || 0;
+  const tienVat = (giaTriTruocThueNum * vatPercent) / 100;
+  const tongSauThue = giaTriTruocThueNum + tienVat;
+
+  const handleGiaTriTruocThueChange = (raw: string) => {
+    const cleaned = raw.replace(/^0+(?=\d)/, '');
+    setGiaTriTruocThue(cleaned);
+    propSetSubtotal?.(Number(cleaned) || 0);
+  };
 
   const handleTenMoHinhChange = (val: string) => {
     setTenMoHinhDuAn(val);
@@ -152,8 +163,9 @@ export default function HangMucGiaTriTab({
             <input
               type="number"
               min="0"
+              placeholder="0"
               value={giaTriTruocThue}
-              onChange={(e) => setGiaTriTruocThue(parseFloat(e.target.value) || 0)}
+              onChange={(e) => handleGiaTriTruocThueChange(e.target.value)}
               className="w-full text-xs bg-white border border-slate-200/90 rounded-xl px-3.5 py-2.5 text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#406c89] transition-all font-mono"
             />
             <div className="text-[11px] text-slate-400 font-normal pt-0.5">

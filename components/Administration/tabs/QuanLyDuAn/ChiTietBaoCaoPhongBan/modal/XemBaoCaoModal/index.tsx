@@ -47,6 +47,17 @@ function getCurrentReportTimestamp(): string {
 function formatDateWithTime(val: string | undefined, defaultTime: string): string {
   if (!val || val === '—') return '';
   const trimmed = val.trim();
+  if (trimmed.includes('T') || /^\d{4}-\d{2}-\d{2}\s+\d{1,2}:\d{2}/.test(trimmed)) {
+    const parsed = new Date(trimmed);
+    if (!Number.isNaN(parsed.getTime())) {
+      const dd = String(parsed.getDate()).padStart(2, '0');
+      const mm = String(parsed.getMonth() + 1).padStart(2, '0');
+      const yyyy = parsed.getFullYear();
+      const hh = String(parsed.getHours()).padStart(2, '0');
+      const min = String(parsed.getMinutes()).padStart(2, '0');
+      return `${dd}/${mm}/${yyyy} ${hh}:${min}`;
+    }
+  }
   if (/\d{1,2}:\d{2}/.test(trimmed)) return trimmed;
   const iso = trimmed.match(/^(\d{4})-(\d{2})-(\d{2})$/);
   if (iso) return `${iso[3]}/${iso[2]}/${iso[1]} ${defaultTime}`;
@@ -81,7 +92,7 @@ export default function XemBaoCaoModal({ isOpen, projectId, taskId, taskTitle, t
 
   const populateFormFromReport = React.useCallback((report: DeptWorkReportItem) => {
     setTitle(report.task_name || taskTitle || '');
-    setStatus(report.task_status || taskData?.status || '');
+    setStatus(taskData?.status || (Number(report.task_progress) >= 100 ? 'Hoàn thành' : report.task_status) || '');
     setAssignee(report.task_assignee || report.reporter_name || taskData?.assignee || '');
     if (report.task_planned_hours !== undefined) setPlannedHours(formatInputNumber(report.task_planned_hours));
     if (report.actual_hours !== undefined) setActualHours(formatInputNumber(report.actual_hours));

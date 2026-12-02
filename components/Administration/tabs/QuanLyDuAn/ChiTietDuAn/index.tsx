@@ -169,7 +169,7 @@ export default function ChiTietDuAn({ project, onBack }: ChiTietDuAnProps) {
   }
 
   return (
-    <div className="flex-1 flex flex-col bg-[#f4f6fa] h-full overflow-y-auto overflow-x-auto no-scrollbar select-none">
+    <div className="flex-1 flex flex-col min-h-0 bg-[#f4f6fa] h-full overflow-hidden select-none">
       
       {/* 1. TOP HEADER (COMPACT) */}
       <div className="bg-[#f4f6fa] px-4 sm:px-6 py-2.5 border-b border-slate-200/60 shrink-0 w-full">
@@ -272,7 +272,7 @@ export default function ChiTietDuAn({ project, onBack }: ChiTietDuAnProps) {
             <div className="flex flex-1 flex-col min-h-0 p-4 sm:p-5 space-y-4">
 
               {/* TAB BAR BUTTONS */}
-              <div className="flex items-center gap-2 overflow-x-auto [scrollbar-width:none] pb-1">
+              <div className="shrink-0 flex items-center gap-2 overflow-x-auto [scrollbar-width:none] pb-1">
                 
                 {/* Tab 1 */}
                 <button

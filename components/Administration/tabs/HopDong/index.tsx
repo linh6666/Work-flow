@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
+import * as XLSX from 'xlsx';
 import {
   IconPlus,
   IconSearch,
@@ -23,9 +24,11 @@ import TaoYCSXModal from './modal/TaoYCSX';
 import {
   getContracts,
   createContract,
+  bulkCreateContracts,
   updateContract,
   deleteContract,
   ContractEntity,
+  ContractPayload,
 } from '@/api/apiContract';
 import { NotificationExtension } from '@/common/extension/NotificationExtension';
 
@@ -113,6 +116,8 @@ export default function HopDong() {
 
   const [contracts, setContracts] = useState<HopDongItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [isImporting, setIsImporting] = useState(false);
+  const importInputRef = useRef<HTMLInputElement>(null);
   const [editingHopDong, setEditingHopDong] = useState<HopDongItem | null>(null);
   const [deletingHopDong, setDeletingHopDong] = useState<HopDongItem | null>(null);
 
@@ -274,6 +279,78 @@ export default function HopDong() {
     }
   };
 
+  const handleExportExcel = () => {
+    const rows = sorted.map((item) => ({
+      'Số HĐ': item.soHopDong,
+      'Khách hàng': item.khachHang,
+      'Tên mô hình': item.tenDuAn,
+      'Ngày ký': item.ngayKy,
+      'Người lập': item.nguoiLap || '',
+      'Giá trị sau thuế': item.giaTri,
+      'Trạng thái': item.trangThai,
+    }));
+    const worksheet = XLSX.utils.json_to_sheet(rows);
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, worksheet, 'HopDong');
+    XLSX.writeFile(workbook, `Danh_sach_hop_dong_${new Date().toISOString().slice(0, 10)}.xlsx`);
+    NotificationExtension.Success(`Đã xuất ${rows.length} hợp đồng ra file Excel!`);
+  };
+
+  const handleImportExcel = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+
+    setIsImporting(true);
+    try {
+      const buffer = await file.arrayBuffer();
+      const workbook = XLSX.read(buffer, { type: 'array' });
+      const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+      if (!firstSheet) {
+        NotificationExtension.Fails('File Excel không có dữ liệu.');
+        return;
+      }
+      const rawRows = XLSX.utils.sheet_to_json<Record<string, unknown>>(firstSheet);
+      const payloads: ContractPayload[] = rawRows
+        .map((row) => {
+          const contractNumber = String(row['Số HĐ'] ?? row.contract_number ?? '').trim();
+          const customerName = String(row['Khách hàng'] ?? row.customer_name ?? '').trim();
+          const projectName = String(row['Tên mô hình'] ?? row['Tên dự án'] ?? row.project_name ?? '').trim();
+          const dateVal = String(row['Ngày ký'] ?? row.date ?? '').trim();
+          const creator = String(row['Người lập'] ?? row.vendor_representative ?? '').trim();
+          const rawTotal = Number(row['Giá trị sau thuế'] ?? row.total_after_tax ?? 0);
+          const statusVal = String(row['Trạng thái'] ?? row.status ?? 'Bản nháp').trim();
+
+          return {
+            contract_number: contractNumber,
+            customer_name: customerName,
+            project_name: projectName,
+            ...(dateVal ? { date: dateVal } : {}),
+            ...(creator ? { vendor_representative: creator } : {}),
+            total_after_tax: Number.isFinite(rawTotal) ? rawTotal : 0,
+            status: statusVal || 'Bản nháp',
+          };
+        })
+        .filter((p) => p.contract_number && p.customer_name && p.project_name);
+
+      if (payloads.length === 0) {
+        NotificationExtension.Fails('Không tìm thấy dòng hợp lệ (cần có Số HĐ, Khách hàng, Tên mô hình).');
+        return;
+      }
+
+      const created = await bulkCreateContracts(payloads);
+      const refreshed = await getContracts(200);
+      setContracts(refreshed.map(mapContractEntityToItem));
+      NotificationExtension.Success(`Đã import ${created.length || payloads.length} hợp đồng thành công!`);
+    } catch (err: unknown) {
+      NotificationExtension.Fails(
+        err instanceof Error ? err.message : 'Không thể import file Excel.'
+      );
+    } finally {
+      setIsImporting(false);
+    }
+  };
+
   const handleToggleSelect = (id: string) => {
     setSelectedIds(prev =>
       prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]
@@ -329,20 +406,28 @@ export default function HopDong() {
         <div className="flex flex-wrap items-center gap-1.5 self-start sm:self-auto w-full sm:w-auto">
           <button
             type="button"
-            onClick={() => alert('Xuất danh sách Hợp đồng thành công (Excel)')}
+            onClick={handleExportExcel}
             className="flex-1 sm:flex-none flex items-center justify-center gap-1 px-2.5 py-1.5 sm:py-1 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-[11px] font-semibold rounded-md shadow-2xs transition-colors cursor-pointer active:scale-95"
           >
             <IconDownload size={13} className="text-slate-500" />
             <span>Export</span>
           </button>
 
+          <input
+            ref={importInputRef}
+            type="file"
+            accept=".xlsx,.xls,.csv"
+            onChange={handleImportExcel}
+            className="hidden"
+          />
           <button
             type="button"
-            onClick={() => alert('Vui lòng chọn file Excel để Import')}
-            className="flex-1 sm:flex-none flex items-center justify-center gap-1 px-2.5 py-1.5 sm:py-1 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-[11px] font-semibold rounded-md shadow-2xs transition-colors cursor-pointer active:scale-95"
+            disabled={isImporting}
+            onClick={() => importInputRef.current?.click()}
+            className="flex-1 sm:flex-none flex items-center justify-center gap-1 px-2.5 py-1.5 sm:py-1 bg-white border border-slate-200 hover:bg-slate-50 disabled:opacity-50 text-slate-700 text-[11px] font-semibold rounded-md shadow-2xs transition-colors cursor-pointer active:scale-95"
           >
             <IconUpload size={13} className="text-slate-500" />
-            <span>Import</span>
+            <span>{isImporting ? 'Đang import...' : 'Import'}</span>
           </button>
 
           <button

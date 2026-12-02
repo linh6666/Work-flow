@@ -132,6 +132,21 @@ export async function deleteManyContracts(ids: string[]): Promise<void> {
   });
 }
 
+/** Tạo hàng loạt hợp đồng: POST /api/v1/entities/Contract/bulk */
+export async function bulkCreateContracts(payloads: ContractPayload[]): Promise<ContractEntity[]> {
+  const data = await requestContract<
+    ContractEntity[] | { items?: ContractEntity[]; data?: ContractEntity[] }
+  >("/api/v1/entities/Contract/bulk", {
+    method: "POST",
+    body: JSON.stringify(payloads),
+  });
+
+  if (Array.isArray(data)) return data;
+  if (Array.isArray(data?.items)) return data.items;
+  if (Array.isArray(data?.data)) return data.data;
+  return [];
+}
+
 /** Khôi phục hợp đồng: PUT /api/v1/entities/Contract/{Contract_id}/restore */
 export async function restoreContract(id: string): Promise<ContractEntity> {
   return requestContract<ContractEntity>(

@@ -189,10 +189,10 @@ export default function XemBaoCaoModal({ isOpen, projectId, projectName, formId,
     setIsReportActionLoading(true);
     try {
       await deleteDeptWorkReport(String(reportId));
-      const remaining = await refreshReports();
-      if (!remaining?.length) setActiveReportAction(null);
+      setActiveReportAction(null);
+      NotificationExtension.Success('Đã xóa báo cáo thành công!');
+      await refreshReports();
       await onReportCreated?.();
-      NotificationExtension.Success('Đã xóa báo cáo.');
     } catch (error) {
       NotificationExtension.Fails(error instanceof Error ? error.message : 'Không thể xóa báo cáo.');
     } finally {

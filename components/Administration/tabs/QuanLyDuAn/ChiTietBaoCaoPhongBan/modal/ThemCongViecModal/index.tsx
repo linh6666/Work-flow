@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   IconX,
   IconPlus,
@@ -47,9 +47,67 @@ export default function ThemCongViecModal({
   const [date, setDate] = useState('');
   const [deadline, setDeadline] = useState('');
   const [status, setStatus] = useState('Chưa bắt đầu');
-  const [rowTheme, setRowTheme] = useState<'blue' | 'gold'>('blue');
+  const [rowTheme, setRowTheme] = useState<'blue' | 'gold' | undefined>(undefined);
   const [errorMsg, setErrorMsg] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const startDatePickerRef = useRef<HTMLInputElement>(null);
+  const endDatePickerRef = useRef<HTMLInputElement>(null);
+
+  const toInputDate = (val: string) => {
+    const m = val.trim().match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+    return m ? `${m[3]}-${m[2]}-${m[1]}` : '';
+  };
+
+  const fromInputDate = (val: string) => {
+    const m = val.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    return m ? `${m[3]}/${m[2]}/${m[1]}` : val;
+  };
+
+  const addDaysToDmy = (dmy: string, daysToAdd: number): string | null => {
+    const m = dmy.trim().match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+    if (!m) return null;
+    const d = new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1]));
+    if (Number.isNaN(d.getTime())) return null;
+    d.setDate(d.getDate() + daysToAdd);
+    const dd = String(d.getDate()).padStart(2, '0');
+    const mm = String(d.getMonth() + 1).padStart(2, '0');
+    const yyyy = d.getFullYear();
+    return `${dd}/${mm}/${yyyy}`;
+  };
+
+  const computeDeadlineFromHours = (startDmy: string, hoursValue: string): string | null => {
+    const numericHours = parseFloat(hoursValue.replace(/[^\d.]/g, ''));
+    if (!Number.isFinite(numericHours) || numericHours <= 0) return null;
+    const totalDays = Math.max(1, Math.ceil(numericHours / 8));
+    return addDaysToDmy(startDmy, totalDays - 1);
+  };
+
+  const handlePlannedHoursChange = (nextHours: string) => {
+    setPlannedHours(nextHours);
+    const computed = computeDeadlineFromHours(date, nextHours);
+    if (computed) setDeadline(computed);
+  };
+
+  const handleStartDateChange = (nextDate: string) => {
+    setDate(nextDate);
+    const computed = computeDeadlineFromHours(nextDate, plannedHours);
+    if (computed) {
+      setDeadline(computed);
+    } else if (addDaysToDmy(nextDate, 0)) {
+      setDeadline(nextDate);
+    }
+  };
+
+  const openDatePicker = (ref: React.RefObject<HTMLInputElement | null>) => {
+    const el = ref.current;
+    if (!el) return;
+    try {
+      el.showPicker?.();
+    } catch {
+      el.focus();
+      el.click();
+    }
+  };
 
   // Lấy ngày hiện tại định dạng dd/mm/yyyy
   const getTodayFormatted = () => {
@@ -77,10 +135,10 @@ export default function ThemCongViecModal({
       setPlannedHours('');
       setKlDk('');
       setKlDp(0);
-      setDate(targetTask?.date && targetTask.date !== '—' ? targetTask.date : today);
-      setDeadline(targetTask?.deadline && targetTask.deadline !== '—' ? targetTask.deadline : today);
+      setDate(today);
+      setDeadline(today);
       setStatus('Chưa bắt đầu');
-      setRowTheme(targetTask?.rowTheme || 'blue');
+      setRowTheme(targetTask?.rowTheme);
       setErrorMsg('');
     }
   }, [isOpen, defaultGroup, targetTask, availableAssignees]);
@@ -288,7 +346,7 @@ export default function ThemCongViecModal({
                 type="text"
                 placeholder="1h"
                 value={plannedHours}
-                onChange={(e) => setPlannedHours(e.target.value)}
+                onChange={(e) => handlePlannedHoursChange(e.target.value)}
                 className="w-full h-9 px-3 border border-slate-200 rounded-lg outline-none focus:border-[#406c89] text-xs text-center font-medium"
               />
             </div>
@@ -318,10 +376,27 @@ export default function ThemCongViecModal({
                   type="text"
                   placeholder="dd/mm/yyyy"
                   value={date}
-                  onChange={(e) => setDate(e.target.value)}
+                  onChange={(e) => handleStartDateChange(e.target.value)}
                   className="w-full h-9 pl-3 pr-8 border border-slate-200 rounded-lg outline-none focus:border-[#406c89] text-xs font-medium"
                 />
-                <IconCalendar size={14} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+                <input
+                  ref={startDatePickerRef}
+                  type="date"
+                  tabIndex={-1}
+                  value={toInputDate(date)}
+                  onChange={(e) => {
+                    if (e.target.value) handleStartDateChange(fromInputDate(e.target.value));
+                  }}
+                  className="pointer-events-none absolute right-2 top-1/2 h-0 w-0 -translate-y-1/2 opacity-0"
+                />
+                <button
+                  type="button"
+                  onClick={() => openDatePicker(startDatePickerRef)}
+                  aria-label="Chọn ngày bắt đầu"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 p-0.5 text-slate-400 hover:text-[#406c89] cursor-pointer"
+                >
+                  <IconCalendar size={14} />
+                </button>
               </div>
             </div>
             <div>
@@ -336,7 +411,24 @@ export default function ThemCongViecModal({
                   onChange={(e) => setDeadline(e.target.value)}
                   className="w-full h-9 pl-3 pr-8 border border-slate-200 rounded-lg outline-none focus:border-[#406c89] text-xs font-medium"
                 />
-                <IconCalendar size={14} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+                <input
+                  ref={endDatePickerRef}
+                  type="date"
+                  tabIndex={-1}
+                  value={toInputDate(deadline)}
+                  onChange={(e) => {
+                    if (e.target.value) setDeadline(fromInputDate(e.target.value));
+                  }}
+                  className="pointer-events-none absolute right-2 top-1/2 h-0 w-0 -translate-y-1/2 opacity-0"
+                />
+                <button
+                  type="button"
+                  onClick={() => openDatePicker(endDatePickerRef)}
+                  aria-label="Chọn hạn kết thúc"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 p-0.5 text-slate-400 hover:text-[#406c89] cursor-pointer"
+                >
+                  <IconCalendar size={14} />
+                </button>
               </div>
             </div>
           </div>

@@ -80,14 +80,12 @@ export default function XoaCongViecModal({ isOpen, taskTitle, onClose, onConfirm
           </button>
           <button
             type="button"
-            onClick={() => {
-              onConfirm();
-              onClose();
-            }}
-            className="inline-flex items-center gap-1.5 rounded-md bg-[#f04444] px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-[#dc3636]"
+            disabled={isDeleting}
+            onClick={() => void handleConfirm()}
+            className="inline-flex items-center gap-1.5 rounded-md bg-[#f04444] px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-[#dc3636] disabled:opacity-50"
           >
             <IconTrash size={16} strokeWidth={2} />
-            Xóa
+            {isDeleting ? 'Đang xóa...' : 'Xóa'}
           </button>
         </div>
       </div>

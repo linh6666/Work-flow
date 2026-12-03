@@ -25,7 +25,7 @@ import LapBgModal from './modal-bg/LapBgModal';
 import LapHdModal from './modal-hd/LapHdModal';
 
 import { LoaiKhachHang, KhachHangItem } from '../../../KhachHang';
-import { createCustomer, deleteCustomer, getCustomerList, updateCustomer } from '@/api/apiGetCustomer';
+import { createCustomer, deleteCustomer, getCustomerItems, updateCustomer } from '@/api/apiGetCustomer';
 import Pagination from '@/common/pagination';
 
 // --- EXACT MOCK DATA FROM SCREENSHOT ---
@@ -355,7 +355,7 @@ export default function KhachHangTab() {
 
   useEffect(() => {
     let cancelled = false;
-    getCustomerList()
+    getCustomerItems()
       .then(data => { if (!cancelled) { setCustomers(data); setApiError(''); } })
       .catch(error => { if (!cancelled) setApiError(error instanceof Error ? error.message : 'Kh?ng t?i ???c danh s?ch kh?ch h?ng.'); })
       .finally(() => { if (!cancelled) setIsLoading(false); });
@@ -384,13 +384,10 @@ export default function KhachHangTab() {
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 10;
 
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [search, sortKey, sortDir]);
-
   const totalFiltered = sorted.length;
   const totalPages = Math.ceil(totalFiltered / itemsPerPage) || 1;
-  const startIndex = (currentPage - 1) * itemsPerPage;
+  const safeCurrentPage = Math.min(currentPage, totalPages);
+  const startIndex = (safeCurrentPage - 1) * itemsPerPage;
   const paginatedSorted = sorted.slice(startIndex, startIndex + itemsPerPage);
 
   const handleSort = (key: SortKey) => {
@@ -730,7 +727,7 @@ export default function KhachHangTab() {
         </div>
 
         <Pagination
-          currentPage={currentPage}
+          currentPage={safeCurrentPage}
           totalPages={totalPages}
           totalItems={totalFiltered}
           itemsPerPage={itemsPerPage}

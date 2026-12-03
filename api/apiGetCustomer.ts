@@ -3,10 +3,41 @@ import { API_ROUTE } from "../const/apiRouter";
 import { KhachHangItem } from "../components/Administration/tabs/KhachHang";
 
 export interface CustomerRecord {
-  id?: string; _id?: string; code?: string; name?: string; customer_name?: string;
-  phone?: string; contact_person?: string; email?: string; customer_type?: string; notes?: string;
-  [key: string]: any;
+  id: string;
+  _id?: string;
+  code?: string;
+  customer_code?: string;
+  name?: string;
+  customer_name?: string;
+  phone?: string;
+  contact_person?: string;
+  email?: string;
+  customer_type?: string;
+  notes?: string;
+  ma?: string;
+  ten?: string;
+  nguoiLienHe?: string;
+  dienThoai?: string;
+  loai?: string;
+  ghiChu?: string;
+  daiDienHoTen?: string;
+  daiDienChucDanh?: string;
+  diaChi?: string;
+  maSoThue?: string;
+  nguonKhachHang?: string;
+  soTaiKhoan?: string;
+  nganHang?: string;
+  legal_representative?: string;
+  legal_representative_title?: string;
+  representative_title?: string;
+  address?: string;
+  tax_code?: string;
+  source?: string;
+  bank_account?: string;
+  bank_name?: string;
 }
+
+type CustomerPayload = Omit<CustomerRecord, "id">;
 
 function getHeaders(): HeadersInit {
   const token = typeof window !== "undefined" ? localStorage.getItem("access_token") : null;
@@ -14,9 +45,15 @@ function getHeaders(): HeadersInit {
   return { "Content-Type": "application/json", ...(apiKey ? { "X-API-Key": apiKey } : {}), ...(token ? { Authorization: `Bearer ${token}` } : {}) };
 }
 
-function getErrorMessage(body: any, fallback: string): string {
-  const detail = Array.isArray(body?.detail) ? body.detail.map((item: any) => item?.msg || item).join(", ") : body?.detail;
-  return String(detail || body?.message || fallback);
+function getErrorMessage(body: unknown, fallback: string): string {
+  const record = typeof body === "object" && body !== null ? body as Record<string, unknown> : {};
+  const rawDetail = record.detail;
+  const detail = Array.isArray(rawDetail)
+    ? rawDetail.map(item => typeof item === "object" && item !== null && "msg" in item
+      ? String((item as Record<string, unknown>).msg)
+      : String(item)).join(", ")
+    : rawDetail;
+  return String(detail || record.message || fallback);
 }
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
@@ -48,7 +85,7 @@ function mapCustomerRecord(record: CustomerRecord, index: number): KhachHangItem
   };
 }
 
-function toCustomerPayload(customer: Omit<KhachHangItem, "id"> | KhachHangItem): CustomerRecord {
+function toCustomerPayload(customer: Omit<KhachHangItem, "id"> | KhachHangItem): CustomerPayload {
   return {
     code: customer.ma, name: customer.ten, contact_person: customer.nguoiLienHe,
     phone: customer.dienThoai, email: customer.email, customer_type: customer.loai, notes: customer.ghiChu,
@@ -58,18 +95,30 @@ function toCustomerPayload(customer: Omit<KhachHangItem, "id"> | KhachHangItem):
   };
 }
 
-export async function getCustomerList(limit = 500): Promise<KhachHangItem[]> {
+export async function getCustomerList(limit = 500): Promise<CustomerRecord[]> {
   const query = new URLSearchParams({ limit: String(limit) });
-  const json = await request<any>(`${API_ROUTE.CUSTOMER_LIST}?${query}`);
-  const records = Array.isArray(json) ? json : json?.items ?? json?.data ?? json?.results ?? [];
+  const response = await request<unknown>(`${API_ROUTE.CUSTOMER_LIST}?${query}`);
+  const envelope = typeof response === "object" && response !== null ? response as Record<string, unknown> : {};
+  const records = Array.isArray(response) ? response : envelope.items ?? envelope.data ?? envelope.results ?? [];
   if (!Array.isArray(records)) throw new Error("API kh?ch h?ng tr? v? d? li?u kh?ng h?p l?.");
+  return records.map((record, index) => {
+    if (typeof record !== "object" || record === null) {
+      throw new Error("API khách hàng trả về bản ghi không hợp lệ.");
+    }
+    const customer = record as CustomerRecord;
+    return { ...customer, id: String(customer.id ?? customer._id ?? `customer-${index + 1}`) };
+  });
+}
+
+export async function getCustomerItems(limit = 500): Promise<KhachHangItem[]> {
+  const records = await getCustomerList(limit);
   return records.map(mapCustomerRecord);
 }
 
 export async function createCustomer(customer: Omit<KhachHangItem, "id">): Promise<KhachHangItem> {
   const payload = toCustomerPayload(customer);
   const record = await request<CustomerRecord>(API_ROUTE.CUSTOMER_CREATE, { method: "POST", body: JSON.stringify(payload) });
-  return mapCustomerRecord({ ...payload, ...record }, 0);
+  return mapCustomerRecord({ ...payload, ...record, id: String(record.id ?? record._id ?? "") }, 0);
 }
 
 export async function updateCustomer(id: string, customer: KhachHangItem): Promise<KhachHangItem> {

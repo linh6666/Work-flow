@@ -16,7 +16,7 @@ export default function TuChoiQuyTrinhModal({ code, onConfirm, onClose }: Props)
       <p className="mt-4 rounded-lg bg-slate-50 px-3 py-2 text-sm font-semibold text-slate-700">{code}</p>
       <label htmlFor="reject-reason" className="mt-4 block text-xs font-semibold text-slate-700">Lý do từ chối</label>
       <textarea id="reject-reason" value={reason} onChange={e => setReason(e.target.value)} rows={3} placeholder="Nhập lý do (không bắt buộc)" className="mt-1.5 w-full resize-y rounded-md border border-slate-200 px-3 py-2 text-sm outline-none focus:border-rose-400 focus:ring-2 focus:ring-rose-100" />
-      <div className="mt-5 flex justify-end gap-2"><button type="button" onClick={onClose} className="rounded-md border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">Hủy</button><button type="button" onClick={() => onConfirm(reason.trim())} className="inline-flex items-center gap-1.5 rounded-md border border-rose-300 bg-white px-4 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-50"><IconCircleX size={15} /> Từ chối</button></div>
+      <div className="mt-5 flex justify-end gap-2"><button type="button" onClick={onClose} className="rounded-md border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">Hủy</button><button type="button" onClick={() => onConfirm(reason.trim())} className="inline-flex items-center gap-1.5 rounded-md bg-[#406c89] px-4 py-2 text-xs font-semibold text-white hover:bg-[#345972]"><IconCircleX size={15} /> Từ chối</button></div>
     </section>
   </div>;
 }

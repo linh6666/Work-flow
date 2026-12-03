@@ -1,4 +1,15 @@
 export const API_ROUTE = {
+  ///CUSTOMERS - Entities - Customer
+  CUSTOMER_LIST: "/api/v1/entities/Customer",
+  CUSTOMER_CREATE: "/api/v1/entities/Customer",
+  CUSTOMER_DELETE_MULTIPLE: "/api/v1/entities/Customer",
+  CUSTOMER_BULK_UPDATE: "/api/v1/entities/Customer/bulk",
+  CUSTOMER_BULK_CREATE: "/api/v1/entities/Customer/bulk",
+  CUSTOMER_UPDATE_MANY: "/api/v1/entities/Customer/update-many",
+  CUSTOMER_GET_BY_ID: "/api/v1/entities/Customer/{Customer_id}",
+  CUSTOMER_UPDATE_BY_ID: "/api/v1/entities/Customer/{Customer_id}",
+  CUSTOMER_DELETE_BY_ID: "/api/v1/entities/Customer/{Customer_id}",
+  CUSTOMER_RESTORE: "/api/v1/entities/Customer/{Customer_id}/restore",
   LOGIN: "/api/v1/login/access-token",
   REGISTER: "/api/v1/users/signup",
   SENDEMAIL: "/api/v1/password-recovery/{email}",

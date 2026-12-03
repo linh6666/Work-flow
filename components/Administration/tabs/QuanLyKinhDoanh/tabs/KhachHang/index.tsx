@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import React, { useState, useEffect } from 'react';
 import {
@@ -11,8 +11,6 @@ import {
   IconPhone,
   IconChevronUp,
   IconChevronDown,
-  IconChevronLeft,
-  IconChevronRight,
   IconFileDescription,
   IconFileText,
   IconSignature,
@@ -27,6 +25,8 @@ import LapBgModal from './modal-bg/LapBgModal';
 import LapHdModal from './modal-hd/LapHdModal';
 
 import { LoaiKhachHang, KhachHangItem } from '../../../KhachHang';
+import { createCustomer, deleteCustomer, getCustomerList, updateCustomer } from '@/api/apiGetCustomer';
+import Pagination from '@/common/pagination';
 
 // --- EXACT MOCK DATA FROM SCREENSHOT ---
 const INITIAL_KHACH_HANG: KhachHangItem[] = [
@@ -336,7 +336,9 @@ function Avatar({ name }: { name: string }) {
 }
 
 export default function KhachHangTab() {
-  const [customers, setCustomers] = useState<KhachHangItem[]>(INITIAL_KHACH_HANG);
+  const [customers, setCustomers] = useState<KhachHangItem[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [apiError, setApiError] = useState('');
   const [search, setSearch] = useState('');
   const [sortKey, setSortKey] = useState<SortKey>(null);
   const [sortDir, setSortDir] = useState<SortDir>('asc');
@@ -351,10 +353,18 @@ export default function KhachHangTab() {
   const [bgCustomer, setBgCustomer] = useState<KhachHangItem | null>(null);
   const [hdCustomer, setHdCustomer] = useState<KhachHangItem | null>(null);
 
-  // Stats calculation
-  const totalCustomers = 26;
-  const dangGiaoDich = 5;
-  const thanThiet = 6;
+  useEffect(() => {
+    let cancelled = false;
+    getCustomerList()
+      .then(data => { if (!cancelled) { setCustomers(data); setApiError(''); } })
+      .catch(error => { if (!cancelled) setApiError(error instanceof Error ? error.message : 'Kh?ng t?i ???c danh s?ch kh?ch h?ng.'); })
+      .finally(() => { if (!cancelled) setIsLoading(false); });
+    return () => { cancelled = true; };
+  }, []);
+
+  const totalCustomers = customers.length;
+  const dangGiaoDich = customers.filter(customer => customer.loai === 'Đang giao dịch').length;
+  const thanThiet = customers.filter(customer => customer.loai === 'Thân thiết').length;
 
   const filtered = customers.filter(
     kh =>
@@ -381,8 +391,7 @@ export default function KhachHangTab() {
   const totalFiltered = sorted.length;
   const totalPages = Math.ceil(totalFiltered / itemsPerPage) || 1;
   const startIndex = (currentPage - 1) * itemsPerPage;
-  const endIndex = Math.min(startIndex + itemsPerPage, totalFiltered);
-  const paginatedSorted = sorted.slice(startIndex, endIndex);
+  const paginatedSorted = sorted.slice(startIndex, startIndex + itemsPerPage);
 
   const handleSort = (key: SortKey) => {
     if (sortKey === key) {
@@ -401,27 +410,50 @@ export default function KhachHangTab() {
     return `KH${(maxNum + 1).toString().padStart(3, '0')}`;
   };
 
-  const handleAddSave = (newKh: Omit<KhachHangItem, 'id'>) => {
-    const item: KhachHangItem = {
-      ...newKh,
-      id: Date.now().toString(),
-    };
-    setCustomers([item, ...customers]);
-    setIsAddModalOpen(false);
+  const handleAddSave = async (newKh: Omit<KhachHangItem, 'id'>) => {
+    try {
+      const item = await createCustomer(newKh);
+      setCustomers(current => [item, ...current]);
+      setApiError('');
+      setIsAddModalOpen(false);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Kh?ng t?o ???c kh?ch h?ng.';
+      setApiError(message);
+      alert(message);
+    }
   };
 
-  const handleEditSave = (updated: KhachHangItem) => {
-    setCustomers(customers.map(c => (c.id === updated.id ? updated : c)));
-    setEditingCustomer(null);
+  const handleEditSave = async (updated: KhachHangItem) => {
+    try {
+      const item = await updateCustomer(updated.id, updated);
+      setCustomers(current => current.map(customer => customer.id === updated.id ? item : customer));
+      setApiError('');
+      setEditingCustomer(null);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Kh?ng c?p nh?t ???c kh?ch h?ng.';
+      setApiError(message);
+      alert(message);
+    }
   };
 
-  const handleDeleteConfirm = (id: string) => {
-    setCustomers(customers.filter(c => c.id !== id));
-    setDeletingCustomer(null);
+  const handleDeleteConfirm = async (id: string) => {
+    try {
+      await deleteCustomer(id);
+      setCustomers(current => current.filter(customer => customer.id !== id));
+      setApiError('');
+      setDeletingCustomer(null);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Kh?ng x?a ???c kh?ch h?ng.';
+      setApiError(message);
+      alert(message);
+    }
   };
 
   return (
     <div className="flex-1 flex flex-col min-h-0 space-y-2.5">
+      {apiError && <div role="alert" className="rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">{apiError}</div>}
+      {isLoading && <div className="py-4 text-center text-xs text-slate-500">?ang t?i danh s?ch kh?ch h?ng...</div>}
+
       {/* SUB-HEADER ACTION BAR */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 shrink-0">
         <div>
@@ -697,50 +729,14 @@ export default function KhachHangTab() {
           </table>
         </div>
 
-        {/* PAGINATION FOOTER */}
-        <div className="shrink-0 border-t border-slate-100 px-3 sm:px-4 py-2 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-slate-500 bg-slate-50/60">
-          <div className="text-center sm:text-left">
-            Hiển thị <span className="font-bold text-slate-700">{totalFiltered > 0 ? startIndex + 1 : 0}</span> - <span className="font-bold text-slate-700">{endIndex}</span> trên tổng số <span className="font-bold text-slate-700">{totalFiltered}</span> khách hàng
-          </div>
-
-          {/* Page Buttons */}
-          <div className="flex flex-wrap items-center justify-center gap-1">
-            <button
-              type="button"
-              disabled={currentPage === 1}
-              onClick={() => setCurrentPage(p => Math.max(p - 1, 1))}
-              className="px-2 py-1 rounded border border-slate-200 bg-white hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed text-xs font-semibold text-slate-600 flex items-center gap-1 transition-colors cursor-pointer active:scale-95"
-            >
-              <IconChevronLeft size={13} />
-              <span>Trước</span>
-            </button>
-
-            {Array.from({ length: totalPages }, (_, i) => i + 1).map(page => (
-              <button
-                key={page}
-                type="button"
-                onClick={() => setCurrentPage(page)}
-                className={`w-7 h-7 rounded text-xs font-bold transition-all cursor-pointer active:scale-95 ${
-                  currentPage === page
-                    ? 'bg-[#406c89] text-white shadow-2xs'
-                    : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'
-                }`}
-              >
-                {page}
-              </button>
-            ))}
-
-            <button
-              type="button"
-              disabled={currentPage === totalPages}
-              onClick={() => setCurrentPage(p => Math.min(p + 1, totalPages))}
-              className="px-2 py-1 rounded border border-slate-200 bg-white hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed text-xs font-semibold text-slate-600 flex items-center gap-1 transition-colors cursor-pointer active:scale-95"
-            >
-              <span>Sau</span>
-              <IconChevronRight size={13} />
-            </button>
-          </div>
-        </div>
+        <Pagination
+          currentPage={currentPage}
+          totalPages={totalPages}
+          totalItems={totalFiltered}
+          itemsPerPage={itemsPerPage}
+          itemName="kh�ch h�ng"
+          onPageChange={setCurrentPage}
+        />
       </div>
 
       {/* MODALS */}
@@ -815,3 +811,9 @@ export default function KhachHangTab() {
     </div>
   );
 }
+
+
+
+
+
+

@@ -1,7 +1,10 @@
 "use client";
 
-import React from 'react';
+import React, { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { IconCircleCheck, IconCircleX, IconClock, IconFile, IconHistory, IconPaperclip, IconPencil, IconTrash, IconUpload, IconX } from '@tabler/icons-react';
+import DuyetQuyTrinhModal from '../DuyetQuyTrinh';
+import TuChoiQuyTrinhModal from '../TuChoiQuyTrinh';
 
 export interface ProcessApprovalDetail {
   id: string; groupName: string; badgeStep: string; ma: string; khachHang: string;
@@ -11,7 +14,7 @@ export interface ProcessApprovalDetail {
   duongDanHoSo?: string; tiLeMoHinh?: string; kichThuocDuKien?: string;
   diaDiemLapDat?: string; loaiChan?: string; kinh?: string; taiLieu?: string[];
 }
-interface Props { item: ProcessApprovalDetail | null; onClose: () => void; }
+interface Props { item: ProcessApprovalDetail | null; onClose: () => void; onApprove: () => void; onReject: (reason: string) => void; }
 type Row = { label: string; value?: string };
 
 function Details({ title, rows }: { title: string; rows: Row[] }) {
@@ -23,7 +26,8 @@ function Details({ title, rows }: { title: string; rows: Row[] }) {
   </section>;
 }
 
-export default function ChiTietQuyTrinhModal({ item, onClose }: Props) {
+export default function ChiTietQuyTrinhModal({ item, onClose, onApprove, onReject }: Props) {
+  const [decision, setDecision] = useState<'approve' | 'reject' | null>(null);
   if (!item) return null;
   const general: Row[] = [
     { label: 'Số đề xuất', value: item.ma }, { label: 'Ngày lập', value: item.ngayTao },
@@ -56,8 +60,8 @@ export default function ChiTietQuyTrinhModal({ item, onClose }: Props) {
             <div className="rounded-lg bg-slate-100 p-3 text-xs"><div className="flex items-center gap-2 font-semibold"><IconPencil size={15} /> QL Kinh doanh</div><p className="mt-1">Bùi Thị Duyên</p><p className="mt-1 text-[11px] text-slate-500">02/12/2026</p></div>
             <span className="hidden text-lg text-slate-500 md:block">›</span>
             <div className="rounded-lg bg-emerald-950/[0.08] p-3 text-xs"><div className="flex items-center gap-2 font-semibold"><IconCircleCheck size={15} /> Phó Giám đốc</div><p className="mt-1">—</p><div className="mt-3 flex flex-wrap gap-2">
-              <button type="button" className="inline-flex items-center gap-1 rounded-md bg-[#1d3b32] px-3 py-2 font-semibold text-white"><IconCircleCheck size={14} /> Phê duyệt</button>
-              <button type="button" className="inline-flex items-center gap-1 rounded-md border border-rose-300 bg-white px-3 py-2 font-semibold text-rose-700"><IconCircleX size={14} /> Từ chối</button>
+              <button type="button" onClick={() => setDecision('approve')} className="inline-flex items-center gap-1 rounded-md bg-[#1d3b32] px-3 py-2 font-semibold text-white"><IconCircleCheck size={14} /> Phê duyệt</button>
+              <button type="button" onClick={() => setDecision('reject')} className="inline-flex items-center gap-1 rounded-md border border-rose-300 bg-white px-3 py-2 font-semibold text-rose-700"><IconCircleX size={14} /> Từ chối</button>
             </div></div>
           </div>
         </section>
@@ -72,5 +76,7 @@ export default function ChiTietQuyTrinhModal({ item, onClose }: Props) {
       </div>
       <footer className="flex shrink-0 justify-end border-t border-slate-200 bg-white px-5 py-3"><button type="button" onClick={onClose} className="rounded-md border border-slate-300 bg-white px-4 py-2 text-xs font-semibold">Đóng</button></footer>
     </section>
+    {decision === 'approve' && createPortal(<DuyetQuyTrinhModal code={item.ma} onClose={() => setDecision(null)} onConfirm={() => { setDecision(null); onApprove(); }} />, document.body)}
+    {decision === 'reject' && createPortal(<TuChoiQuyTrinhModal code={item.ma} onClose={() => setDecision(null)} onConfirm={(reason) => { setDecision(null); onReject(reason); }} />, document.body)}
   </div>;
 }

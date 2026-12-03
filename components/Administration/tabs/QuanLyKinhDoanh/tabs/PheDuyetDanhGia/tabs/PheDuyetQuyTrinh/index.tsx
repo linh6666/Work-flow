@@ -12,6 +12,8 @@ import {
   IconChevronRight,
 } from '@tabler/icons-react';
 import ChiTietQuyTrinhModal from './modal/ChiTietQuyTrinh';
+import DuyetQuyTrinhModal from './modal/DuyetQuyTrinh';
+import TuChoiQuyTrinhModal from './modal/TuChoiQuyTrinh';
 
 interface ProcessApprovalItem {
   id: string;
@@ -219,6 +221,7 @@ export default function PheDuyetQuyTrinhTab() {
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc');
   const [currentPage, setCurrentPage] = useState(1);
   const [selectedItem, setSelectedItem] = useState<ProcessApprovalItem | null>(null);
+  const [pendingDecision, setPendingDecision] = useState<{ item: ProcessApprovalItem; type: 'approve' | 'reject' } | null>(null);
 
   // Filter logic
   const filtered = items.filter((item) => {
@@ -263,15 +266,12 @@ export default function PheDuyetQuyTrinhTab() {
     }
   };
 
-  const handleApprove = (id: string, ma: string) => {
-    alert(`Đã phê duyệt quy trình thành công: "${ma}"`);
+  const handleApprove = (id: string, _ma: string) => {
     setItems((prev) => prev.filter((i) => i.id !== id));
   };
 
-  const handleReject = (id: string, ma: string) => {
-    if (confirm(`Bạn có chắc chắn muốn từ chối quy trình: "${ma}"?`)) {
-      setItems((prev) => prev.filter((i) => i.id !== id));
-    }
+  const handleReject = (id: string, _ma: string, _reason = '') => {
+    setItems((prev) => prev.filter((i) => i.id !== id));
   };
 
   const getStepBadgeStyle = (step: ProcessApprovalItem['badgeStep']) => {
@@ -451,7 +451,7 @@ export default function PheDuyetQuyTrinhTab() {
 
                         <button
                           type="button"
-                          onClick={() => handleApprove(item.id, item.ma)}
+                          onClick={() => setPendingDecision({ item, type: 'approve' })}
                           className="flex items-center gap-1 px-2.5 py-1 bg-[#009b63] hover:bg-[#008354] text-white text-[11px] font-bold rounded-lg transition-all cursor-pointer shadow-2xs"
                         >
                           <IconCircleCheck size={13} />
@@ -460,7 +460,7 @@ export default function PheDuyetQuyTrinhTab() {
 
                         <button
                           type="button"
-                          onClick={() => handleReject(item.id, item.ma)}
+                          onClick={() => setPendingDecision({ item, type: 'reject' })}
                           className="flex items-center gap-1 px-2.5 py-1 bg-white border border-rose-300 hover:bg-rose-50 text-rose-500 text-[11px] font-semibold rounded-lg transition-all cursor-pointer shadow-2xs"
                         >
                           <IconCircleX size={13} />
@@ -521,7 +521,40 @@ export default function PheDuyetQuyTrinhTab() {
           </div>
         </div>
       </div>
-      <ChiTietQuyTrinhModal item={selectedItem} onClose={() => setSelectedItem(null)} />
+      <ChiTietQuyTrinhModal
+        item={selectedItem}
+        onClose={() => setSelectedItem(null)}
+        onApprove={() => {
+          if (!selectedItem) return;
+          handleApprove(selectedItem.id, selectedItem.ma);
+          setSelectedItem(null);
+        }}
+        onReject={(reason) => {
+          if (!selectedItem) return;
+          handleReject(selectedItem.id, selectedItem.ma, reason);
+          setSelectedItem(null);
+        }}
+      />
+      {pendingDecision?.type === 'approve' && (
+        <DuyetQuyTrinhModal
+          code={pendingDecision.item.ma}
+          onClose={() => setPendingDecision(null)}
+          onConfirm={() => {
+            handleApprove(pendingDecision.item.id, pendingDecision.item.ma);
+            setPendingDecision(null);
+          }}
+        />
+      )}
+      {pendingDecision?.type === 'reject' && (
+        <TuChoiQuyTrinhModal
+          code={pendingDecision.item.ma}
+          onClose={() => setPendingDecision(null)}
+          onConfirm={(reason) => {
+            handleReject(pendingDecision.item.id, pendingDecision.item.ma, reason);
+            setPendingDecision(null);
+          }}
+        />
+      )}
     </div>
   );
 }

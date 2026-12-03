@@ -11,6 +11,7 @@ import {
   IconChevronLeft,
   IconChevronRight,
 } from '@tabler/icons-react';
+import ChiTietQuyTrinhModal from './modal/ChiTietQuyTrinh';
 
 interface ProcessApprovalItem {
   id: string;
@@ -22,6 +23,19 @@ interface ProcessApprovalItem {
   moTa: string;
   ngayTao: string;
   nguoiLap: string;
+  nguoiLienHe?: string;
+  dienThoaiLienHe?: string;
+  noiDungYeuCau?: string;
+  tinhTrangHoSo?: string;
+  thoiGianBaoGia?: string;
+  thoiGianMoHinh?: string;
+  duongDanHoSo?: string;
+  tiLeMoHinh?: string;
+  kichThuocDuKien?: string;
+  diaDiemLapDat?: string;
+  loaiChan?: string;
+  kinh?: string;
+  taiLieu?: string[];
 }
 
 const INITIAL_PROCESS_ITEMS: ProcessApprovalItem[] = [
@@ -58,6 +72,140 @@ const INITIAL_PROCESS_ITEMS: ProcessApprovalItem[] = [
     ngayTao: '2026-08-03',
     nguoiLap: '—',
   },
+  {
+    id: 'image-dxbg-162-2026',
+    groupKey: 'de-xuat',
+    groupName: 'Đề xuất Báo giá',
+    badgeStep: 'Chờ PGĐ duyệt',
+    ma: '162-2026/ĐXBG-MHV',
+    khachHang: 'CÔNG TY CỔ PHẦN ĐẦU TƯ AN MỸ HƯNG',
+    moTa: 'KHU ĐÔ THỊ AN MỸ HƯNG',
+    ngayTao: '2026-11-18',
+    nguoiLap: 'Bùi Phương Uyên',
+    nguoiLienHe: 'Anh Định',
+    dienThoaiLienHe: '0913250007',
+    noiDungYeuCau: 'Báo giá mô hình Khu đô thị phục vụ hình thức phân lô bán nền. Dự án quy mô 16 ha, chưa có VPBH cần MHV tư vấn tỷ lệ kích thước mô hình phù hợp',
+    tinhTrangHoSo: 'Đã có quy hoạch SDD bản PDF, NVKD đang yêu cầu 3D phối cảnh',
+    thoiGianBaoGia: '3 ngày làm việc',
+    thoiGianMoHinh: 'Trong vòng 3 tháng tới',
+    duongDanHoSo: 'Z:\\KY THUAT 2026\\1- HS CONG TRINH 2026\\2026-T11\\0-HO SO BAO GIA\\162_BG_162_2026-DU AN KDT AN MY HUNG\\1-HO SO BAN VE\\1- HS BAN VE KH GUI',
+    tiLeMoHinh: 'MHV tư vấn tỷ lệ',
+    kichThuocDuKien: 'MHV tư vấn kích thước',
+    diaDiemLapDat: 'Thành phố Tuyên Quang',
+    loaiChan: 'Chân mô hình vát',
+    kinh: 'Kính biên',
+    taiLieu: ['QH-04 SDD AMH DIEU CHINH 2025.06.27-A0 Fit.pdf'],
+  },
+  {
+    id: 'image-dxbg-159-2-2026',
+    groupKey: 'de-xuat',
+    groupName: 'Đề xuất Báo giá',
+    badgeStep: 'Chờ PGĐ duyệt',
+    ma: '159.2-2026/ĐXBG-MHV',
+    khachHang: 'CÔNG TY CỔ PHẦN ĐẦU TƯ VÀ PHÁT TRIỂN ĐÔ THỊ LONG GIANG',
+    moTa: 'TỔ HỢP TRUNG TÂM THƯƠNG MẠI, VĂN PHÒNG VÀ NHÀ Ở RIVERA PARK CẦN THƠ',
+    ngayTao: '2026-12-02',
+    nguoiLap: 'Nguyễn Phú Quang',
+  },
+  {
+    id: 'image-dxbg-159-1-2026',
+    groupKey: 'de-xuat',
+    groupName: 'Đề xuất Báo giá',
+    badgeStep: 'Chờ PGĐ duyệt',
+    ma: '159.1-2026/ĐXBG-MHV',
+    khachHang: 'CÔNG TY CỔ PHẦN ĐẦU TƯ VÀ PHÁT TRIỂN ĐÔ THỊ LONG GIANG',
+    moTa: 'TỔ HỢP TRUNG TÂM THƯƠNG MẠI, VĂN PHÒNG VÀ NHÀ Ở RIVERA PARK CẦN THƠ',
+    ngayTao: '2026-12-02',
+    nguoiLap: 'Nguyễn Phú Quang',
+  },
+  {
+    id: 'image-bg-168-2026',
+    groupKey: 'bao-gia',
+    groupName: 'Báo giá',
+    badgeStep: 'Chờ PGĐ duyệt',
+    ma: '168-2026/BG-MHV',
+    khachHang: 'CÔNG TY KINH DOANH BĐS NHSLAND',
+    moTa: 'MÔ HÌNH HAUS COASTAL QUẢNG NGÃI',
+    ngayTao: '2026-12-02',
+    nguoiLap: '—',
+  },
+  {
+    id: 'image-bg-159-2-2026',
+    groupKey: 'bao-gia',
+    groupName: 'Báo giá',
+    badgeStep: 'Chờ QL KD duyệt',
+    ma: '159.2-2026/BG-MHV',
+    khachHang: 'CÔNG TY CỔ PHẦN ĐẦU TƯ VÀ PHÁT TRIỂN ĐÔ THỊ LONG GIANG',
+    moTa: 'TỔ HỢP TRUNG TÂM THƯƠNG MẠI, VĂN PHÒNG VÀ NHÀ Ở RIVERA PARK CẦN THƠ',
+    ngayTao: '2026-12-03',
+    nguoiLap: '—',
+  },
+  {
+    id: 'image-bg-159-1-2026',
+    groupKey: 'bao-gia',
+    groupName: 'Báo giá',
+    badgeStep: 'Chờ QL KD duyệt',
+    ma: '159.1-2026/BG-MHV',
+    khachHang: 'CÔNG TY CỔ PHẦN ĐẦU TƯ VÀ PHÁT TRIỂN ĐÔ THỊ LONG GIANG',
+    moTa: 'TỔ HỢP TRUNG TÂM THƯƠNG MẠI, VĂN PHÒNG VÀ NHÀ Ở RIVERA PARK CẦN THƠ',
+    ngayTao: '2026-12-03',
+    nguoiLap: '—',
+  },
+  {
+    id: 'image-bg-164-1-2026',
+    groupKey: 'bao-gia',
+    groupName: 'Báo giá',
+    badgeStep: 'Chờ QL KD duyệt',
+    ma: '164.1-2026/BG-MHV',
+    khachHang: 'CÔNG TY ___',
+    moTa: 'ARITA QUY NHƠN',
+    ngayTao: '2026-11-26',
+    nguoiLap: '—',
+  },
+  {
+    id: 'image-bg-164-3-2026',
+    groupKey: 'bao-gia',
+    groupName: 'Báo giá',
+    badgeStep: 'Chờ QL KD duyệt',
+    ma: '164.3-2026/BG-MHV',
+    khachHang: 'CÔNG TY ___',
+    moTa: 'ARITA QUY NHƠN',
+    ngayTao: '2026-11-26',
+    nguoiLap: '—',
+  },
+  {
+    id: 'image-bg-138-5-2026',
+    groupKey: 'bao-gia',
+    groupName: 'Báo giá',
+    badgeStep: 'Chờ QL KD duyệt',
+    ma: '138.5-2026/BG-MHV',
+    khachHang: 'CÔNG TY TNHH ĐẦU TƯ VÀ PHÁT TRIỂN DB',
+    moTa: 'MÔ HÌNH FOREST ONSEN',
+    ngayTao: '2026-11-26',
+    nguoiLap: '—',
+  },
+  {
+    id: 'image-bg-165-2026',
+    groupKey: 'bao-gia',
+    groupName: 'Báo giá',
+    badgeStep: 'Chờ QL KD duyệt',
+    ma: '165-2026/BG-MHV',
+    khachHang: 'CÔNG TY ___',
+    moTa: 'KHU NHÀ Ở XÃ HỘI NGHỆ AN',
+    ngayTao: '2026-11-26',
+    nguoiLap: '—',
+  },
+  {
+    id: 'image-bg-164-2-2026',
+    groupKey: 'bao-gia',
+    groupName: 'Báo giá',
+    badgeStep: 'Chờ QL KD duyệt',
+    ma: '164.2-2026/BG-MHV',
+    khachHang: 'CÔNG TY ___',
+    moTa: 'ARITA QUY NHƠN',
+    ngayTao: '2026-11-26',
+    nguoiLap: '—',
+  },
 ];
 
 type FilterStep = 'tat-ca' | 'cho-ql-kd' | 'cho-pgd';
@@ -70,6 +218,7 @@ export default function PheDuyetQuyTrinhTab() {
   const [sortKey, setSortKey] = useState<keyof ProcessApprovalItem | null>(null);
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc');
   const [currentPage, setCurrentPage] = useState(1);
+  const [selectedItem, setSelectedItem] = useState<ProcessApprovalItem | null>(null);
 
   // Filter logic
   const filtered = items.filter((item) => {
@@ -293,7 +442,7 @@ export default function PheDuyetQuyTrinhTab() {
                       <div className="flex items-center justify-center gap-1.5">
                         <button
                           type="button"
-                          onClick={() => alert(`Xem chi tiết: ${item.ma}`)}
+                          onClick={() => setSelectedItem(item)}
                           className="text-[#406c89] hover:underline text-[11px] font-semibold flex items-center gap-0.5 cursor-pointer mr-1"
                         >
                           <IconExternalLink size={13} />
@@ -372,6 +521,7 @@ export default function PheDuyetQuyTrinhTab() {
           </div>
         </div>
       </div>
+      <ChiTietQuyTrinhModal item={selectedItem} onClose={() => setSelectedItem(null)} />
     </div>
   );
 }

@@ -47,7 +47,8 @@ import {
   IconReportMoney,
   IconKey,
   IconBuildingWarehouse,
-  IconBriefcase
+  IconBriefcase,
+  IconMessages
 } from '@tabler/icons-react';
 
 interface Project {
@@ -105,7 +106,8 @@ export default function AdministrationLayout({ children }: { children: React.Rea
     'quan-ly-kho',
     'quan-ly-hanh-chinh',
     'quan-tri-user',
-    'ma-tran-phan-quyen'
+    'ma-tran-phan-quyen',
+    'trao-doi-noi-bo'
   ];
   
   const activeMenu = menuIds.includes(tabFromPath)
@@ -114,6 +116,7 @@ export default function AdministrationLayout({ children }: { children: React.Rea
 
   const menuItems = [
     { id: 'tong-quan', name: 'Tổng quan', icon: IconLayoutGrid },
+     { id: 'trao-doi-noi-bo', name: 'Trao đổi nội bộ', icon: IconMessages },
      { id: 'quan-ly-tai-chinh', name: 'Quản lý Tài chính', icon: IconReportMoney },
     { id: 'quan-ly-nhan-su', name: 'Quản lý nhân sự', icon: IconClipboardList },
       { id: 'quan-ly-kinh-doanh', name: 'Quản lý kinh doanh', icon: IconChartBar },

@@ -9,26 +9,13 @@ import {
   IconMessage2,
   IconPin,
   IconSearch,
-  IconSend,
   IconTag,
   IconUsers,
 } from '@tabler/icons-react';
 import ModalTaoTraoDoi from './ModalTaoTraoDoi';
+import KhungChat, { type ChatGroup } from './KhungChat';
 
 type FilterTab = 'all' | 'unread' | 'project' | 'specialty' | 'department';
-
-interface ChatGroup {
-  id: string;
-  initial: string;
-  avatarBg: string;
-  name: string;
-  meta: string;
-  preview: string;
-  time: string;
-  unread: boolean;
-  pinned?: boolean;
-  category: 'project' | 'specialty' | 'department';
-}
 
 const SAMPLE_GROUPS: ChatGroup[] = [
   {
@@ -161,6 +148,8 @@ export default function TraoDoiNoiBo() {
     }));
     setMessageInput('');
   };
+
+  const handleMessageInputChange = (value: string) => setMessageInput(value);
 
   const filterPills: { key: FilterTab; label: string; dot?: boolean }[] = [
     { key: 'all', label: `Tất cả ${SAMPLE_GROUPS.length}` },
@@ -315,78 +304,13 @@ export default function TraoDoiNoiBo() {
           </div>
         </div>
 
-        {/* Right Area: Empty State or Active Chat */}
-        <div className="flex-1 min-w-0 bg-white border border-slate-200/90 rounded-xl flex flex-col overflow-hidden shadow-2xs">
-          {!selectedGroup ? (
-            <div className="flex-1 flex flex-col items-center justify-center p-6 text-center select-none">
-              <div className="w-12 h-12 rounded-2xl bg-slate-50 border border-slate-100 text-slate-300 flex items-center justify-center mb-3">
-                <IconMessage size={26} />
-              </div>
-              <p className="text-sm font-bold text-slate-700">Chọn một nhóm dự án để bắt đầu</p>
-              <p className="text-xs text-slate-400 mt-1">
-                Danh sách nhóm dự án nằm ở cột bên trái.
-              </p>
-            </div>
-          ) : (
-            <>
-              {/* Active Group Header */}
-              <div className="px-4 py-3 border-b border-slate-100 flex items-center justify-between gap-3 shrink-0 bg-slate-50/40">
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <div
-                    className={`w-9 h-9 rounded-full ${selectedGroup.avatarBg} text-white font-bold text-sm flex items-center justify-center shrink-0`}
-                  >
-                    {selectedGroup.initial}
-                  </div>
-                  <div className="min-w-0">
-                    <h2 className="text-xs sm:text-sm font-bold text-slate-800 truncate">
-                      {selectedGroup.name}
-                    </h2>
-                    <p className="text-[11px] text-slate-400 truncate">{selectedGroup.meta}</p>
-                  </div>
-                </div>
-              </div>
-
-              {/* Messages Thread */}
-              <div className={`flex-1 overflow-y-auto p-4 space-y-3 bg-slate-50/30 ${noScrollbarClass}`}>
-                <div className="max-w-lg rounded-xl border border-slate-200/80 bg-white px-3.5 py-2.5 text-xs text-slate-700 shadow-2xs">
-                  <p className="font-semibold text-slate-800 mb-0.5">Tin nhắn gần nhất</p>
-                  <p>{selectedGroup.preview}</p>
-                  <p className="text-[10px] text-slate-400 mt-1">{selectedGroup.time}</p>
-                </div>
-
-                {(messagesByGroup[selectedGroup.id] || []).map((msg) => (
-                  <div key={msg.id} className="flex justify-end">
-                    <div className="max-w-lg rounded-xl bg-[#406c89] text-white px-3.5 py-2 text-xs shadow-2xs">
-                      <p>{msg.text}</p>
-                      <p className="text-[10px] text-white/75 text-right mt-1">{msg.time}</p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-
-              {/* Message Input */}
-              <form
-                onSubmit={handleSendMessage}
-                className="p-3 border-t border-slate-100 bg-white flex items-center gap-2 shrink-0"
-              >
-                <input
-                  type="text"
-                  value={messageInput}
-                  onChange={(e) => setMessageInput(e.target.value)}
-                  placeholder="Nhập nội dung trao đổi..."
-                  className="flex-1 h-9 px-3.5 rounded-lg border border-slate-200 bg-slate-50/60 text-xs text-slate-700 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-[#406c89] focus:bg-white"
-                />
-                <button
-                  type="submit"
-                  className="h-9 px-3.5 rounded-lg bg-[#406c89] hover:bg-[#345870] text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
-                >
-                  <IconSend size={14} />
-                  <span>Gửi</span>
-                </button>
-              </form>
-            </>
-          )}
-        </div>
+        <KhungChat
+          selectedGroup={selectedGroup}
+          messages={selectedGroup ? messagesByGroup[selectedGroup.id] || [] : []}
+          messageInput={messageInput}
+          onMessageInputChange={handleMessageInputChange}
+          onSendMessage={handleSendMessage}
+        />
       </div>
       <ModalTaoTraoDoi
         isOpen={isCreateModalOpen}

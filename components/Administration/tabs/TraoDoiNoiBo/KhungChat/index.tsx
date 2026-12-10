@@ -24,6 +24,9 @@ import NoiDungChat from './NoiDungChat';
 import NoiDungTep from './NoiDungTep';
 import ModalThanhVien from './ModalThanhVien';
 import ModalThongKe from './ModalThongKe';
+import ModalLichHop from './ModalLichHop';
+import ModalBinhChon from './ModalBinhChon';
+import ModalGhiChu from './ModalGhiChu';
 import type { ChatGroup, ChatMessage } from './types';
 
 export type { ChatGroup } from './types';
@@ -48,6 +51,7 @@ export default function KhungChat({
 }: KhungChatProps) {
   const [activeContent, setActiveContent] = useState<'chat' | 'images' | 'files'>('chat');
   const [activeModal, setActiveModal] = useState<'members' | 'stats' | null>(null);
+  const [activeComposerModal, setActiveComposerModal] = useState<'meeting' | 'poll' | 'note' | null>(null);
 
   if (!selectedGroup) {
     return (
@@ -124,9 +128,9 @@ export default function KhungChat({
           <button type="button" aria-label="Thêm ảnh" className={iconButtonClass}><IconPhoto size={15} /></button>
           <button type="button" aria-label="Đính kèm" className={iconButtonClass}><IconPaperclip size={15} /></button>
           <span className="mx-0.5 h-5 border-l border-slate-200" />
-          <button type="button" className={actionButtonClass}><IconClock size={12} /> Lịch họp</button>
-          <button type="button" className={actionButtonClass}><IconChartBar size={12} /> Bình chọn</button>
-          <button type="button" className={actionButtonClass}><IconFileText size={12} /> Ghi chú</button>
+          <button type="button" onClick={() => setActiveComposerModal('meeting')} className={actionButtonClass}><IconClock size={12} /> Lịch họp</button>
+          <button type="button" onClick={() => setActiveComposerModal('poll')} className={actionButtonClass}><IconChartBar size={12} /> Bình chọn</button>
+          <button type="button" onClick={() => setActiveComposerModal('note')} className={actionButtonClass}><IconFileText size={12} /> Ghi chú</button>
           <button type="button" className={actionButtonClass}><IconFlag size={12} /> Quan trọng</button>
           <button type="button" className={actionButtonClass}><IconAlertTriangle size={12} /> Khẩn cấp</button>
         </div>
@@ -143,6 +147,9 @@ export default function KhungChat({
       </form>}
       {activeModal === 'members' && <ModalThanhVien group={selectedGroup} onClose={() => setActiveModal(null)} />}
       {activeModal === 'stats' && <ModalThongKe group={selectedGroup} messages={messages} onClose={() => setActiveModal(null)} />}
+      {activeComposerModal === 'meeting' && <ModalLichHop group={selectedGroup} onClose={() => setActiveComposerModal(null)} />}
+      {activeComposerModal === 'poll' && <ModalBinhChon group={selectedGroup} onClose={() => setActiveComposerModal(null)} />}
+      {activeComposerModal === 'note' && <ModalGhiChu group={selectedGroup} onClose={() => setActiveComposerModal(null)} />}
     </section>
   );
 }

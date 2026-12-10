@@ -22,6 +22,8 @@ import {
 import NoiDungAnh from './NoiDungAnh';
 import NoiDungChat from './NoiDungChat';
 import NoiDungTep from './NoiDungTep';
+import ModalThanhVien from './ModalThanhVien';
+import ModalThongKe from './ModalThongKe';
 import type { ChatGroup, ChatMessage } from './types';
 
 export type { ChatGroup } from './types';
@@ -45,6 +47,7 @@ export default function KhungChat({
   onSendMessage,
 }: KhungChatProps) {
   const [activeContent, setActiveContent] = useState<'chat' | 'images' | 'files'>('chat');
+  const [activeModal, setActiveModal] = useState<'members' | 'stats' | null>(null);
 
   if (!selectedGroup) {
     return (
@@ -73,8 +76,8 @@ export default function KhungChat({
           <button type="button" className="inline-flex h-7 items-center gap-1 rounded-md bg-slate-100 px-2 text-[10px] font-medium text-slate-500">
             <IconChecks size={13} /> Todo
           </button>
-          <button type="button" aria-label="Thành viên" className="ml-1 p-1"><IconUsers size={16} /></button>
-          <button type="button" aria-label="Thống kê" className="p-1"><IconChartBar size={16} /></button>
+          <button type="button" aria-label="Thành viên" onClick={() => setActiveModal('members')} className="ml-1 p-1"><IconUsers size={16} /></button>
+          <button type="button" aria-label="Thống kê" onClick={() => setActiveModal('stats')} className="p-1"><IconChartBar size={16} /></button>
         </div>
       </header>
 
@@ -138,6 +141,8 @@ export default function KhungChat({
           <button type="submit" className="inline-flex h-9 shrink-0 items-center gap-1 rounded-lg bg-[#426889] px-3 text-[11px] font-semibold text-white transition-colors hover:bg-[#345870]"><IconSend size={14} /> Gửi</button>
         </div>
       </form>}
+      {activeModal === 'members' && <ModalThanhVien group={selectedGroup} onClose={() => setActiveModal(null)} />}
+      {activeModal === 'stats' && <ModalThongKe group={selectedGroup} messages={messages} onClose={() => setActiveModal(null)} />}
     </section>
   );
 }

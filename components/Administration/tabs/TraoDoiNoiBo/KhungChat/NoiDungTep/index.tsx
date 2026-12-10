@@ -1,23 +1,41 @@
 'use client';
 
-import { IconFolder, IconSearch } from '@tabler/icons-react';
+import { IconDownload, IconFileText } from '@tabler/icons-react';
 import type { ChatGroup } from '../types';
+
+interface SharedFile {
+  id: number;
+  name: string;
+  sender: string;
+  time: string;
+}
+
+const sharedFiles: SharedFile[] = [
+  { id: 1, name: '261209 - phan hoi Vat lieu mo hinh lan 2.pdf', sender: 'Bùi Phương Uyên', time: '10:17 09/12' },
+  { id: 2, name: '261209 - phan hoi Vat lieu mo hinh lan 2.pdf', sender: 'Bùi Thị Duyên', time: '10:02 09/12' },
+  { id: 3, name: '051226 - xac nhan phe duyet chan mo hinh.pdf', sender: 'Bùi Phương Uyên', time: '02:47 07/12' },
+  { id: 4, name: '051226 - xac nhan phe duyet mat bang mo hinh.pdf', sender: 'Bùi Phương Uyên', time: '02:47 07/12' },
+  { id: 5, name: '261204 - phan hoi vat lieu mo hinh.pdf', sender: 'Bùi Phương Uyên', time: '02:57 04/12' },
+  { id: 6, name: '2- TONG MAT BANG XAC NHAN SAN XUAT MO HINH DU AN - 02122026.pdf', sender: 'Bùi Thị Duyên', time: '02:16 03/12' },
+  { id: 7, name: '3.1 - KHUNG MH 1.100- 1.500 DC-Model.pdf', sender: 'Bùi Thị Duyên', time: '02:16 03/12' },
+  { id: 8, name: '3.2 - ANH KHUNG MH 1.100- 1.500 DC-Model.pdf', sender: 'Bùi Thị Duyên', time: '02:16 03/12' },
+  { id: 9, name: 'Phản hồi tổng mặt bằng sản xuất mô hình dự án - Phương án 1.pdf', sender: 'Bùi Phương Uyên', time: '04:13 01/12' },
+  { id: 10, name: '02- SX01-QT02.5-MB02-BANG DU TRU NVL-CT -HD122_2026.pdf', sender: 'Lê Quốc Long', time: '04:26 27/11' },
+];
 
 export default function NoiDungTep({ group }: { group: ChatGroup }) {
   return (
-    <section className="flex flex-1 flex-col overflow-y-auto bg-slate-50/50 p-4 sm:p-6">
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <div><h3 className="text-sm font-semibold text-slate-800">Tệp đã chia sẻ</h3><p className="mt-0.5 text-[11px] text-slate-500">Tài liệu trong {group.name}</p></div>
-        <label className="relative w-full sm:w-56"><IconSearch size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" /><input type="search" placeholder="Tìm tên tệp..." className="h-8 w-full rounded-md border border-slate-200 bg-white pl-8 pr-2 text-xs outline-none focus:border-[#507693]" /></label>
-      </div>
-      <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
-        <div className="grid grid-cols-[1fr_auto] border-b border-slate-100 bg-slate-50 px-3 py-2 text-[10px] font-semibold uppercase tracking-wide text-slate-500"><span>Tên tệp</span><span>Ngày gửi</span></div>
-        <div className="flex flex-col items-center px-4 py-12 text-center">
-          <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-slate-100 text-slate-400"><IconFolder size={24} /></div>
-          <p className="text-sm font-medium text-slate-700">Chưa có tệp được chia sẻ</p>
-          <p className="mt-1 max-w-sm text-xs text-slate-400">Tài liệu gửi trong cuộc trao đổi này sẽ được lưu tại đây.</p>
-        </div>
-      </div>
+    <section aria-label={`Tệp trong ${group.name}`} className="flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto bg-white p-2.5">
+      {sharedFiles.map((file) => (
+        <article key={file.id} className="flex min-h-[50px] shrink-0 items-center gap-2 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 transition-colors hover:bg-slate-50/70">
+          <IconFileText size={16} className="shrink-0 text-[#426889]" />
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-[11px] leading-4 text-slate-700" title={file.name}>{file.name}</p>
+            <p className="truncate text-[9px] leading-3 text-slate-500">{file.sender} · {file.time}</p>
+          </div>
+          <button type="button" aria-label={`Tải xuống ${file.name}`} title="Tải xuống" className="shrink-0 rounded p-1 text-slate-500 transition-colors hover:bg-slate-200 hover:text-[#315979]"><IconDownload size={15} /></button>
+        </article>
+      ))}
     </section>
   );
 }

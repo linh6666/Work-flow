@@ -305,6 +305,7 @@ export default function TraoDoiNoiBo() {
         </div>
 
         <KhungChat
+          key={selectedGroup?.id ?? 'empty'}
           selectedGroup={selectedGroup}
           messages={selectedGroup ? messagesByGroup[selectedGroup.id] || [] : []}
           messageInput={messageInput}

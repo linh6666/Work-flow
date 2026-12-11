@@ -207,7 +207,8 @@ export default function AdministrationLayout({ children }: { children: React.Rea
                       window.dispatchEvent(new CustomEvent('reset-quan-ly-du-an'));
                     }
                   }
-                  router.push(`/Administration/${item.id}`);
+                  const targetPath = `/Administration/${item.id}`;
+                  window.location.assign(targetPath);
                   setIsMobileMenuOpen(false);
                 }}
                 className={`w-full flex items-center justify-between cursor-pointer gap-2.5 px-3 py-2 rounded-xl text-left transition-all duration-200 group ${

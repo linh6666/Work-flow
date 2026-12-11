@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
 
 export default function AdministrationPage() {
-  redirect("/Administration/tong-quan");
+  redirect("/Administration/bang-tin-mhv");
 }

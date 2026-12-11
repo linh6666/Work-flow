@@ -22,7 +22,7 @@ function ResetPasswordFormContent() {
   useEffect(() => {
     const accessToken = typeof window !== 'undefined' ? localStorage.getItem('access_token') : null;
     if (accessToken) {
-      window.location.href = '/Administration/tong-quan';
+      window.location.href = '/Administration/bang-tin-mhv';
     } else {
       setIsCheckingAuth(false);
     }

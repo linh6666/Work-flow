@@ -27,6 +27,7 @@ export default async function AdministrationTabPage({ params }: { params: Promis
   const tab = resolvedParams.tab;
 
   switch (tab) {
+    case 'bang-tin-mhv':
     case 'tong-quan':
       return <TongQuan />;
     case 'quan-ly-du-an':

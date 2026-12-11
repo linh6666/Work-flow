@@ -83,7 +83,7 @@ export default function PageLogin() {
   useEffect(() => {
     const token = typeof window !== 'undefined' ? localStorage.getItem('access_token') : null;
     if (token) {
-      window.location.href = '/Administration/tong-quan';
+      window.location.href = '/Administration/bang-tin-mhv';
     } else {
       setIsCheckingAuth(false);
     }
@@ -110,7 +110,7 @@ export default function PageLogin() {
       localStorage.setItem('user_email', username.trim());
       NotificationExtension.Success("Đăng nhập thành công! Đang chuyển hướng...");
       setTimeout(() => {
-        window.location.href = '/Administration/tong-quan';
+        window.location.href = '/Administration/bang-tin-mhv';
       }, 500);
     } catch (err: any) {
       const msg = err.message || 'Đăng nhập thất bại. Vui lòng kiểm tra lại tài khoản hoặc mật khẩu!';

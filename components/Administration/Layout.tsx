@@ -90,6 +90,7 @@ export default function AdministrationLayout({ children }: { children: React.Rea
   const userInitial = userEmail ? userEmail[0].toUpperCase() : 'U';
   
   const menuIds = [
+    'bang-tin-mhv',
     'tong-quan',
     'khach-hang',
     'de-xuat-bao-gia',
@@ -111,11 +112,11 @@ export default function AdministrationLayout({ children }: { children: React.Rea
   ];
   
   const activeMenu = menuIds.includes(tabFromPath)
-    ? (tabFromPath === 'nhan-su-du-an' ? 'quan-ly-nhan-su' : (tabFromPath === 'tong-quat-du-an' ? 'quan-ly-kinh-doanh' : tabFromPath))
-    : 'tong-quan';
+    ? (tabFromPath === 'tong-quan' ? 'bang-tin-mhv' : (tabFromPath === 'nhan-su-du-an' ? 'quan-ly-nhan-su' : (tabFromPath === 'tong-quat-du-an' ? 'quan-ly-kinh-doanh' : tabFromPath)))
+    : 'bang-tin-mhv';
 
   const menuItems = [
-    { id: 'tong-quan', name: 'Tổng quan', icon: IconLayoutGrid },
+    { id: 'bang-tin-mhv', name: 'Bảng tin MHV', icon: IconLayoutGrid },
      { id: 'trao-doi-noi-bo', name: 'Trao đổi nội bộ', icon: IconMessages },
      { id: 'quan-ly-tai-chinh', name: 'Quản lý Tài chính', icon: IconReportMoney },
     { id: 'quan-ly-nhan-su', name: 'Quản lý nhân sự', icon: IconClipboardList },

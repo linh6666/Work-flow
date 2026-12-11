@@ -9,7 +9,7 @@ export default function Home() {
   useEffect(() => {
     const token = typeof window !== "undefined" ? localStorage.getItem("access_token") : null;
     if (token) {
-      router.replace("/Administration/tong-quan");
+      router.replace("/Administration/bang-tin-mhv");
     } else {
       router.replace("/sign-in");
     }

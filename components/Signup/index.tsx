@@ -21,7 +21,7 @@ export default function SignupPage() {
   useEffect(() => {
     const token = typeof window !== 'undefined' ? localStorage.getItem('access_token') : null;
     if (token) {
-      window.location.href = '/Administration/tong-quan';
+      window.location.href = '/Administration/bang-tin-mhv';
     } else {
       setIsCheckingAuth(false);
     }

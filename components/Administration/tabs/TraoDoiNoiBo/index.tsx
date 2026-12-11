@@ -99,6 +99,7 @@ const SAMPLE_GROUPS: ChatGroup[] = [
 ];
 
 export default function TraoDoiNoiBo() {
+  const [groups, setGroups] = useState(SAMPLE_GROUPS);
   const [searchTerm, setSearchTerm] = useState('');
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [activeFilter, setActiveFilter] = useState<FilterTab>('all');
@@ -107,13 +108,13 @@ export default function TraoDoiNoiBo() {
   const [messageInput, setMessageInput] = useState('');
   const [messagesByGroup, setMessagesByGroup] = useState<Record<string, { id: string; sender: string; text: string; time: string }[]>>({});
 
-  const unreadCount = SAMPLE_GROUPS.filter((g) => g.unread).length;
-  const projectCount = SAMPLE_GROUPS.filter((g) => g.category === 'project').length;
-  const specialtyCount = SAMPLE_GROUPS.filter((g) => g.category === 'specialty').length;
+  const unreadCount = groups.filter((g) => g.unread).length;
+  const projectCount = groups.filter((g) => g.category === 'project').length;
+  const specialtyCount = groups.filter((g) => g.category === 'specialty').length;
 
   const filteredGroups = useMemo(() => {
     const q = searchTerm.trim().toLowerCase();
-    return SAMPLE_GROUPS.filter((g) => {
+    return groups.filter((g) => {
       if (activeFilter === 'unread' && !g.unread) return false;
       if (activeFilter === 'project' && g.category !== 'project') return false;
       if (activeFilter === 'specialty' && g.category !== 'specialty') return false;
@@ -125,9 +126,22 @@ export default function TraoDoiNoiBo() {
         g.preview.toLowerCase().includes(q)
       );
     });
-  }, [searchTerm, activeFilter]);
+  }, [groups, searchTerm, activeFilter]);
 
-  const selectedGroup = SAMPLE_GROUPS.find((g) => g.id === selectedGroupId) || null;
+  const selectedGroup = groups.find((g) => g.id === selectedGroupId) || null;
+
+  const handleEditGroup = (group: ChatGroup, name: string, description: string) => {
+    const nextName = name.trim();
+    if (!nextName || nextName === group.name) return;
+    setGroups((current) => current.map((item) => item.id === group.id
+      ? { ...item, name: nextName, description, initial: nextName.charAt(0).toUpperCase() }
+      : item));
+  };
+
+  const handleDeleteGroup = (group: ChatGroup) => {
+    setGroups((current) => current.filter((item) => item.id !== group.id));
+    setSelectedGroupId(null);
+  };
 
   const handleSendMessage = (e: React.FormEvent) => {
     e.preventDefault();
@@ -152,7 +166,7 @@ export default function TraoDoiNoiBo() {
   const handleMessageInputChange = (value: string) => setMessageInput(value);
 
   const filterPills: { key: FilterTab; label: string; dot?: boolean }[] = [
-    { key: 'all', label: `Tất cả ${SAMPLE_GROUPS.length}` },
+    { key: 'all', label: `Tất cả ${groups.length}` },
     { key: 'unread', label: `Chưa đọc ${unreadCount}`, dot: true },
     { key: 'project', label: `Dự án ${projectCount}` },
     { key: 'specialty', label: `Chuyên môn ${specialtyCount}` },
@@ -311,6 +325,8 @@ export default function TraoDoiNoiBo() {
           messageInput={messageInput}
           onMessageInputChange={handleMessageInputChange}
           onSendMessage={handleSendMessage}
+          onEditGroup={handleEditGroup}
+          onDeleteGroup={handleDeleteGroup}
         />
       </div>
       <ModalTaoTraoDoi

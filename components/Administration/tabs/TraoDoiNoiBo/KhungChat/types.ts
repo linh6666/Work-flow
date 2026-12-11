@@ -3,6 +3,7 @@ export interface ChatGroup {
   initial: string;
   avatarBg: string;
   name: string;
+  description?: string;
   meta: string;
   preview: string;
   time: string;

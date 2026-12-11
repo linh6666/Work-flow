@@ -13,11 +13,13 @@ import {
   IconFolder,
   IconMessage,
   IconPaperclip,
+  IconPencil,
   IconPhoto,
   IconMoodSmile,
   IconSearch,
   IconSend,
   IconUsers,
+  IconTrash,
 } from '@tabler/icons-react';
 import NoiDungAnh from './NoiDungAnh';
 import NoiDungChat from './NoiDungChat';
@@ -27,6 +29,8 @@ import ModalThongKe from './ModalThongKe';
 import ModalLichHop from './ModalLichHop';
 import ModalBinhChon from './ModalBinhChon';
 import ModalGhiChu from './ModalGhiChu';
+import ModalSuaNhom from './ModalSuaNhom';
+import ModalXoaNhom from './ModalXoaNhom';
 import type { ChatGroup, ChatMessage } from './types';
 
 export type { ChatGroup } from './types';
@@ -37,6 +41,8 @@ interface KhungChatProps {
   messageInput: string;
   onMessageInputChange: (value: string) => void;
   onSendMessage: (event: React.FormEvent<HTMLFormElement>) => void;
+  onEditGroup: (group: ChatGroup, name: string, description: string) => void;
+  onDeleteGroup: (group: ChatGroup) => void;
 }
 
 const iconButtonClass = 'inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-500 transition-colors hover:bg-slate-50';
@@ -48,10 +54,13 @@ export default function KhungChat({
   messageInput,
   onMessageInputChange,
   onSendMessage,
+  onEditGroup,
+  onDeleteGroup,
 }: KhungChatProps) {
   const [activeContent, setActiveContent] = useState<'chat' | 'images' | 'files'>('chat');
   const [activeModal, setActiveModal] = useState<'members' | 'stats' | null>(null);
   const [activeComposerModal, setActiveComposerModal] = useState<'meeting' | 'poll' | 'note' | null>(null);
+  const [activeGroupAction, setActiveGroupAction] = useState<'edit' | 'delete' | null>(null);
 
   if (!selectedGroup) {
     return (
@@ -82,6 +91,8 @@ export default function KhungChat({
           </button>
           <button type="button" aria-label="Thành viên" onClick={() => setActiveModal('members')} className="ml-1 p-1"><IconUsers size={16} /></button>
           <button type="button" aria-label="Thống kê" onClick={() => setActiveModal('stats')} className="p-1"><IconChartBar size={16} /></button>
+          <button type="button" aria-label="Sửa nhóm chat" title="Sửa nhóm chat" onClick={() => setActiveGroupAction('edit')} className="p-1 text-[#426889] hover:text-[#345870]"><IconPencil size={16} /></button>
+          <button type="button" aria-label="Xóa nhóm chat" title="Xóa nhóm chat" onClick={() => setActiveGroupAction('delete')} className="p-1 text-red-500 hover:text-red-700"><IconTrash size={16} /></button>
         </div>
       </header>
 
@@ -150,6 +161,8 @@ export default function KhungChat({
       {activeComposerModal === 'meeting' && <ModalLichHop group={selectedGroup} onClose={() => setActiveComposerModal(null)} />}
       {activeComposerModal === 'poll' && <ModalBinhChon group={selectedGroup} onClose={() => setActiveComposerModal(null)} />}
       {activeComposerModal === 'note' && <ModalGhiChu group={selectedGroup} onClose={() => setActiveComposerModal(null)} />}
+      {activeGroupAction === 'edit' && <ModalSuaNhom group={selectedGroup} onClose={() => setActiveGroupAction(null)} onSave={(name, description) => { onEditGroup(selectedGroup, name, description); setActiveGroupAction(null); }} />}
+      {activeGroupAction === 'delete' && <ModalXoaNhom group={selectedGroup} onClose={() => setActiveGroupAction(null)} onConfirm={() => { onDeleteGroup(selectedGroup); setActiveGroupAction(null); }} />}
     </section>
   );
 }

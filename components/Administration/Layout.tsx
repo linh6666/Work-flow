@@ -8,39 +8,15 @@ import { LogoutConfirmModal } from './modal-logout';
 import { logoutUser } from '../../api/apiLogout';
 import { NotificationExtension } from '../../common/extension/NotificationExtension';
 import {
-  IconPlus,
-  IconSearch,
-  IconSettings,
   IconLogout,
   IconMenu2,
-  IconSun,
-  IconMoon,
   IconFolder,
-  IconHome,
-  IconChevronDown,
   IconChevronRight,
   IconChevronLeft,
-  IconClock,
-  IconAlertCircle,
-  IconCheck,
   IconX,
-  IconNotebook,
-  IconHierarchy,
   IconLayoutGrid,
-  IconFilter,
-  IconEye,
-  IconUser,
-  IconUsers,
-  IconHelp,
-  IconNews,
-  IconBug,
-  IconTrash,
   IconBell,
-  IconFilePlus,
   IconClipboardList,
-  IconFileText,
-  IconSignature,
-  IconBuildingFactory2,
   IconShieldCheck,
   IconChartBar,
   IconReportAnalytics,
@@ -50,25 +26,6 @@ import {
   IconBriefcase,
   IconMessages
 } from '@tabler/icons-react';
-
-interface Project {
-  id: string;
-  name: string;
-  color: string; // CSS bullet indicator color class
-  isOpen?: boolean;
-}
-
-interface Task {
-  id: string;
-  projectId: string;
-  title: string;
-  status: 'reprocess' | 'draft' | 'progress' | 'review' | 'rejected';
-  date: string;
-  priority: 'Khẩn cấp' | 'Cao' | 'Bình thường';
-  tag?: string;
-  countdown?: string;
-  assignees: { name: string; avatarBg: string }[];
-}
 
 export default function AdministrationLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
@@ -301,10 +258,6 @@ export default function AdministrationLayout({ children }: { children: React.Rea
             >
               {isSidebarCollapsed ? <IconChevronRight size={16} /> : <IconChevronLeft size={16} />}
             </button>
-            {/* <a href="" className="hover:text-slate-600 transition-colors p-1 hover:bg-slate-50 rounded">
-              <IconHome size={15} />
-            </a> */}
-            {/* <span>/</span> */}
             <span>Trang</span>
             <span>/</span>
             <span className="text-slate-800 font-bold bg-slate-100 px-2 py-0.5 rounded-md">
@@ -314,34 +267,8 @@ export default function AdministrationLayout({ children }: { children: React.Rea
 
           {/* Controls & Nav */}
           <div className="flex items-center gap-4">
-            {/* Ẩn Bản tin theo yêu cầu
-            <button className="flex items-center gap-1.5 text-xs text-indigo-600 font-bold px-3 py-1 bg-indigo-50 border border-indigo-100 rounded-full hover:bg-indigo-100/50 transition-all cursor-pointer">
-              <IconNews size={13} />
-              Bản tin
-            </button>
-            */}
-
-            {/* Ẩn Tìm kiếm toàn cục theo yêu cầu
-            <div className="relative w-44 md:w-56 group">
-              <input 
-                type="text" 
-                placeholder="Tìm kiếm..."
-                className="w-full text-xs font-medium bg-slate-50 hover:bg-slate-100/70 focus:bg-white border border-slate-200 rounded-full pl-8 pr-3 py-1.5 focus:outline-none focus:ring-1 focus:ring-sky-500 focus:border-sky-500 transition-all"
-              />
-              <IconSearch size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-sky-500 transition-colors" />
-            </div>
-            */}
-
             {/* Icons */}
             <div className="flex items-center gap-1 text-slate-400">
-              {/* Ẩn Hướng dẫn (?) và Giao diện theo yêu cầu
-              <button className="p-1.5 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer" title="Hướng dẫn">
-                <IconHelp size={16} />
-              </button>
-              <button className="p-1.5 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer" title="Giao diện">
-                <IconSun size={16} />
-              </button>
-              */}
               <button className="p-1.5 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer" title="Thông báo">
                 <IconBell size={16} />
               </button>

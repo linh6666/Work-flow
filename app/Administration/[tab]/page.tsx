@@ -16,6 +16,9 @@ import QuanLyTaiChinh from "../../../components/Administration/tabs/QuanLyTaiChi
 import QuanLyKho from "../../../components/Administration/tabs/QuanLyKho";
 import QuanLyHanhChinh from "../../../components/Administration/tabs/QuanLyHanhChinh";
 import TraoDoiNoiBo from "../../../components/Administration/tabs/TraoDoiNoiBo";
+import NganHangSangKien from "../../../components/Administration/tabs/TongQuan/NganHangSangKien";
+import ThuVienKienThuc from "../../../components/Administration/tabs/TongQuan/ThuVienKienThuc";
+import QuanTriBangTin from "../../../components/Administration/tabs/TongQuan/QuanTriBangTin";
 
 export const metadata: Metadata = {
   title: "Quản lý công việc - WorkFlow",
@@ -30,6 +33,12 @@ export default async function AdministrationTabPage({ params }: { params: Promis
     case 'bang-tin-mhv':
     case 'tong-quan':
       return <TongQuan />;
+    case 'ngan-hang-sang-kien':
+      return <NganHangSangKien />;
+    case 'thu-vien-kien-thuc':
+      return <ThuVienKienThuc />;
+    case 'quan-tri-bang-tin':
+      return <QuanTriBangTin />;
     case 'quan-ly-du-an':
       return <QuanLyDuAn />;
     case 'tong-quat-du-an':

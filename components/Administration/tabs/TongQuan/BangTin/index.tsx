@@ -71,6 +71,7 @@ const recentPosts = [
 export default function TongQuan() {
   const [activeCommentPost, setActiveCommentPost] = useState<string | null>(null);
   const [commentsByPost, setCommentsByPost] = useState<Record<string, string[]>>({});
+  const selectedPost = recentPosts.find((post) => post.title === activeCommentPost);
 
   return (
     <div className="no-scrollbar flex min-h-0 flex-1 flex-col overflow-y-auto bg-[#f4f6f8] px-4 py-3 sm:px-5 sm:py-4 xl:overflow-hidden">
@@ -164,6 +165,10 @@ export default function TongQuan() {
       <CommentModal
         isOpen={activeCommentPost !== null}
         postTitle={activeCommentPost ?? ''}
+        category={selectedPost?.category ?? 'Bản tin dự án'}
+        date={selectedPost?.date ?? ''}
+        description={selectedPost?.description ?? ''}
+        author={selectedPost?.author ?? 'Hệ thống MHV'}
         comments={activeCommentPost ? commentsByPost[activeCommentPost] ?? [] : []}
         onClose={() => setActiveCommentPost(null)}
         onCommentAdded={(comment) => {

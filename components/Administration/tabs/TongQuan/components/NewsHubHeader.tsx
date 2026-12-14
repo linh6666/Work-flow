@@ -12,7 +12,6 @@ export default function NewsHubHeader() {
         </div>
         <div className="flex items-center gap-4">
           <button type="button" aria-label="Thông báo" className="relative rounded-full p-2 text-white/90 hover:bg-white/10"><IconBell size={19} /><span className="absolute right-0 top-0 rounded-full bg-red-500 px-1 text-[9px] font-bold">9+</span></button>
-          <div className="grid h-9 w-9 place-items-center rounded-full bg-white/10 text-xs font-bold">N</div>
         </div>
       </header>
       <NewsHubTabs />

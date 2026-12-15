@@ -92,9 +92,16 @@ export default function TongQuan() {
   };
 
   return (
-    <div className="no-scrollbar flex min-h-0 flex-1 flex-col overflow-y-auto bg-[#f4f6f8] px-4 py-3 sm:px-5 sm:py-4 xl:overflow-hidden">
-      <div className="mx-auto flex min-h-0 w-full max-w-[1600px] flex-1 flex-col space-y-3">
-        <NewsHubHeader />
+    <div className="min-h-0 flex-1 overflow-y-auto bg-[#f4f6f8] px-4 sm:px-5">
+      {/* Header + tabs dính trên cùng khi cuộn; nằm chung vùng cuộn để cùng chiều rộng với nội dung */}
+      <div className="sticky top-0 z-20 bg-[#f4f6f8] pb-3 pt-3 sm:pt-4">
+        <div className="mx-auto space-y-3">
+          <NewsHubHeader />
+        </div>
+      </div>
+
+      <div className="pb-3 sm:pb-4">
+      <div className="mx-auto w-full space-y-3">
 
         <div className="flex gap-2">
           <label className="flex h-[42px] min-w-0 flex-1 items-center gap-2 rounded-lg bg-[#edf0f3] px-3 text-slate-500"><IconSearch size={17} /><input aria-label="Tìm kiếm" placeholder="Tìm bài viết, dự án, đồng nghiệp..." className="w-full bg-transparent text-sm outline-none placeholder:text-slate-400" /></label>
@@ -106,8 +113,8 @@ export default function TongQuan() {
           {['Bảng tin 20', 'Cần xác nhận', 'Thông báo 3', 'Dự án 13', 'Vinh danh', 'Con người 3', 'Sự kiện 1', 'Chuyện nghề', 'Sáng kiến', 'Góc chia sẻ', 'Thư viện', 'Khảo sát', 'Bài đã lưu'].map((item, i) => <button type="button" key={item} className={`shrink-0 whitespace-nowrap pb-2 ${i === 0 ? 'border-b-2 border-[#bd963e] font-semibold text-[#294559]' : ''}`}>{item}</button>)}
         </nav>
 
-        <div className="grid min-h-0 flex-1 grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1.85fr)_minmax(330px,1fr)]">
-          <section className="no-scrollbar min-w-0 space-y-3 xl:min-h-0 xl:overflow-y-auto xl:overscroll-contain xl:pr-1">
+        <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1.85fr)_minmax(330px,1fr)]">
+          <section className="min-w-0 space-y-3">
             <article className="overflow-hidden rounded-xl bg-[#253f53] text-white shadow-md">
               <div className="relative flex h-[172px] items-center justify-center overflow-hidden bg-[#dce9e8] px-5 text-center sm:h-[172px] lg:h-[172px]">
                 <div className="absolute inset-0 bg-[radial-gradient(circle_at_12%_24%,#fff_0_10%,transparent_10.5%),radial-gradient(circle_at_88%_68%,#fff_0_11%,transparent_11.5%),linear-gradient(110deg,#177158_0_18%,#eef7f6_18%_75%,#78aab0_75%)]" />
@@ -161,7 +168,7 @@ export default function TongQuan() {
             ))}
           </section>
 
-          <aside className="no-scrollbar space-y-3 pr-1 xl:min-h-0 xl:overflow-y-auto xl:overscroll-contain">
+          <aside className="space-y-3">
             <section className="rounded-xl bg-[#e9e2cc] p-4"><div className="flex items-center gap-2 text-[#294559]"><IconClipboardCheck size={16} /><h2 className="text-xs font-bold tracking-wide">CẦN BẠN XỬ LÝ</h2></div><p className="mt-2 text-[10px] text-slate-500">Bạn đã xử lý xong. Không còn công việc nào chờ.</p></section>
             <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
               <header className="flex items-center justify-between"><h2 className="flex items-center gap-2 text-xs font-bold text-[#294559]"><IconBell size={15} />Thông báo của bạn</h2><span className="text-[10px] text-slate-500">15 chưa đọc</span></header>
@@ -179,6 +186,7 @@ export default function TongQuan() {
 
           </aside>
         </div>
+      </div>
       </div>
       <CommentModal
         isOpen={activeCommentPost !== null}

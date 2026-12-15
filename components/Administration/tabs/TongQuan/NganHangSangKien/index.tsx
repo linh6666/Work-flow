@@ -89,15 +89,15 @@ export default function NganHangSangKien() {
   };
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col bg-[#f4f6f8]">
-      {/* Header + tabs cố định, không cuộn theo nội dung */}
-      <div className="shrink-0 px-4 pt-3 sm:px-5 sm:pt-4">
+    <div className="min-h-0 flex-1 overflow-y-auto bg-[#f4f6f8] px-4 sm:px-5">
+      {/* Header + tabs dính trên cùng khi cuộn; nằm chung vùng cuộn để cùng chiều rộng với nội dung */}
+      <div className="sticky top-0 z-20 bg-[#f4f6f8] pb-3 pt-3 sm:pt-4">
         <div className="mx-auto max-w-[1600px] space-y-3">
           <NewsHubHeader />
         </div>
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3 sm:px-5 sm:pb-4">
+      <div className="pb-3 sm:pb-4">
       <div className="mx-auto max-w-[1600px]">
         <section className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm sm:p-4">
           <div className="mb-4 flex items-start gap-3">

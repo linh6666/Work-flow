@@ -23,6 +23,7 @@ import {
 } from '@tabler/icons-react';
 import NewsHubHeader from '../components/NewsHubHeader';
 import CommentModal from './modal/CommentModal';
+import CreatePostModal, { type NewPostDraft } from './modal/CreatePostModal';
 
 const categoryCards = [
   { eyebrow: 'MHV OFFICIAL', title: 'THÔNG BÁO', detail: 'Thông tin chính thức', icon: IconSpeakerphone, tone: 'blue', count: '3' },
@@ -40,7 +41,18 @@ const notices = [
   "Chúc mừng dự án CHỈNH SỬA MÔ HÌNH L'AURORA hoàn thành 100%",
 ];
 
-const recentPosts = [
+interface RecentPost {
+  category: string;
+  badge?: string;
+  pinned?: boolean;
+  date: string;
+  title: string;
+  description: string;
+  author: string;
+  confirmed?: boolean;
+}
+
+const initialPosts: RecentPost[] = [
   {
     category: 'THÔNG BÁO CHÍNH THỨC',
     badge: 'BẮT BUỘC',
@@ -69,9 +81,15 @@ const recentPosts = [
 ];
 
 export default function TongQuan() {
+  const [isCreatePostOpen, setIsCreatePostOpen] = useState(false);
+  const [posts, setPosts] = useState<RecentPost[]>(initialPosts);
   const [activeCommentPost, setActiveCommentPost] = useState<string | null>(null);
   const [commentsByPost, setCommentsByPost] = useState<Record<string, string[]>>({});
-  const selectedPost = recentPosts.find((post) => post.title === activeCommentPost);
+  const selectedPost = posts.find((post) => post.title === activeCommentPost);
+
+  const publishPost = (draft: NewPostDraft) => {
+    setPosts((current) => [{ ...draft, date: 'VỪA XONG', author: 'Bạn' }, ...current]);
+  };
 
   return (
     <div className="no-scrollbar flex min-h-0 flex-1 flex-col overflow-y-auto bg-[#f4f6f8] px-4 py-3 sm:px-5 sm:py-4 xl:overflow-hidden">
@@ -81,7 +99,7 @@ export default function TongQuan() {
         <div className="flex gap-2">
           <label className="flex h-[42px] min-w-0 flex-1 items-center gap-2 rounded-lg bg-[#edf0f3] px-3 text-slate-500"><IconSearch size={17} /><input aria-label="Tìm kiếm" placeholder="Tìm bài viết, dự án, đồng nghiệp..." className="w-full bg-transparent text-sm outline-none placeholder:text-slate-400" /></label>
           <button type="button" aria-label="Làm mới" className="grid h-[42px] w-[42px] shrink-0 place-items-center rounded-lg border border-slate-200 bg-white text-[#294559] shadow-sm"><IconRefresh size={18} /></button>
-          <button type="button" className="flex h-[42px] shrink-0 items-center gap-2 rounded-lg bg-[#294559] px-4 text-xs font-semibold text-white shadow-sm"><IconEdit size={16} />Viết bài</button>
+          <button type="button" onClick={() => setIsCreatePostOpen(true)} className="flex h-[42px] shrink-0 items-center gap-2 rounded-lg bg-[#294559] px-4 text-xs font-semibold text-white shadow-sm"><IconEdit size={16} />Viết bài</button>
         </div>
 
         <nav className="flex gap-5 overflow-x-auto border-b border-slate-200 text-[11px] text-slate-500" aria-label="Lọc bài viết">
@@ -118,7 +136,7 @@ export default function TongQuan() {
             <div className="flex items-center gap-2 pt-2 text-[9px] font-semibold tracking-[0.2em] text-slate-500">
               BÀI VIẾT MỚI NHẤT<span className="h-px flex-1 bg-slate-300" />
             </div>
-            {recentPosts.map((post) => (
+            {posts.map((post) => (
               <article key={post.title} className="rounded-xl border border-slate-200 bg-white p-3.5 shadow-sm sm:p-5">
                 <div className="mb-2 flex flex-wrap gap-1.5">
                   {['👍 Yêu thích · 7', '🎉 Chúc mừng', '🙏 Cảm ơn', '💡 Hữu ích'].map((reaction, index) => (
@@ -179,6 +197,11 @@ export default function TongQuan() {
             }));
           }
         }}
+      />
+      <CreatePostModal
+        isOpen={isCreatePostOpen}
+        onClose={() => setIsCreatePostOpen(false)}
+        onPublish={publishPost}
       />
     </div>
   );

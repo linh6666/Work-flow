@@ -65,6 +65,7 @@ export default function AdministrationLayout({ children }: { children: React.Rea
     'quan-ly-hanh-chinh',
     'quan-tri-user',
     'ma-tran-phan-quyen',
+    'quan-ly-truyen-thong',
     'trao-doi-noi-bo'
   ];
   
@@ -75,6 +76,7 @@ export default function AdministrationLayout({ children }: { children: React.Rea
   const menuItems = [
     { id: 'bang-tin-mhv', name: 'Bảng tin MHV', icon: IconLayoutGrid },
      { id: 'trao-doi-noi-bo', name: 'Trao đổi nội bộ', icon: IconMessages },
+     { id: 'quan-ly-truyen-thong', name: 'Quản lý truyền thông', icon: IconFolder },
      { id: 'quan-ly-tai-chinh', name: 'Quản lý Tài chính', icon: IconReportMoney },
     { id: 'quan-ly-nhan-su', name: 'Quản lý nhân sự', icon: IconClipboardList },
       { id: 'quan-ly-kinh-doanh', name: 'Quản lý kinh doanh', icon: IconChartBar },
@@ -84,6 +86,7 @@ export default function AdministrationLayout({ children }: { children: React.Rea
     { id: 'bao-cao-tong-the', name: 'Báo cáo Tổng thể', icon: IconReportAnalytics },
     { id: 'quan-tri-user', name: 'Quản trị user', icon: IconShieldCheck },
     { id: 'ma-tran-phan-quyen', name: 'Ma trận phân quyền', icon: IconKey },
+    
   ];
 
   const currentMenuItem = menuItems.find(item => item.id === activeMenu) || menuItems[0];

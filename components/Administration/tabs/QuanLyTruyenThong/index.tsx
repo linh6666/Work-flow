@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import {
   IconChartBar, IconLayoutDashboard, IconPhoto, IconCalendarEvent,
-  IconEdit, IconClock, IconMessages, IconWorld, IconPlus, IconBell,
+  IconEdit, IconClock, IconMessages, IconWorld, IconPlus, IconBell, IconBuildingSkyscraper,
 } from '@tabler/icons-react';
 import KeHoachBaoCao from './tabs/KeHoachBaoCao';
 import TongQuan from './tabs/TongQuan';
@@ -67,10 +67,20 @@ export default function QuanLyTruyenThong() {
         })}
       </nav>
 
-      <div className="mt-3 flex items-center justify-between rounded-lg border border-slate-200 bg-[#e2e8ef] px-4 py-3">
-        <div><p className="text-[9px] font-semibold tracking-[0.18em] text-slate-500">{active.eyebrow}</p><h2 className="text-sm font-bold text-slate-800">{activeTab === 'bao-cao' ? 'Kế hoạch và Báo cáo' : active.name}</h2><p className="text-[10px] text-slate-500">Lập kế hoạch truyền thông theo tiêu chuẩn MHV Knowledge và thống kê hiệu quả</p></div>
-        <IconChartBar className="text-slate-400" size={19} />
-      </div>
+      {activeTab === 'noi-bo' ? (
+        <div className="mt-3 flex items-center justify-between rounded-lg border border-[#d5dfd9] bg-[#e4ebe7] px-2.5 py-1.5">
+          <div className="flex items-center gap-2">
+            <span className="h-7 w-0.5 shrink-0 rounded-full bg-[#bf9b44]" />
+            <div><p className="text-[8px] tracking-[0.18em] text-slate-500">{active.eyebrow}</p><h2 className="text-[11px] font-bold text-slate-800">TT nội bộ</h2><p className="text-[9px] text-slate-500">Bảng tin MHV, văn hoá doanh nghiệp và sự kiện nội bộ</p></div>
+          </div>
+          <IconBuildingSkyscraper className="shrink-0 text-slate-400" size={18} />
+        </div>
+      ) : (
+        <div className="mt-3 flex items-center justify-between rounded-lg border border-slate-200 bg-[#e2e8ef] px-4 py-3">
+          <div><p className="text-[9px] font-semibold tracking-[0.18em] text-slate-500">{active.eyebrow}</p><h2 className="text-sm font-bold text-slate-800">{activeTab === 'bao-cao' ? 'Kế hoạch và Báo cáo' : active.name}</h2><p className="text-[10px] text-slate-500">Lập kế hoạch truyền thông theo tiêu chuẩn MHV Knowledge và thống kê hiệu quả</p></div>
+          <IconChartBar className="text-slate-400" size={19} />
+        </div>
+      )}
 
       <main className="mt-3">
         <ActiveTabContent />

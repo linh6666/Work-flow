@@ -4,23 +4,13 @@ import { useCallback, useState } from 'react';
 import Link from 'next/link';
 import { IconCalendar, IconExternalLink, IconPhoto, IconPlus } from '@tabler/icons-react';
 import ChiTietNoiDungModal from './modal/ChiTietNoiDungModal';
-import TaoNoiDungModal from './modal/TaoNoiDungModal';
-import type { ContentFormValues, ContentStatus } from './modal/components/HoSoBaiVietForm';
+import TaoNoiDungModal, { type ContentFormValues, type ContentStatus } from './modal/TaoNoiDungModal';
 
-type InternalContent = ContentFormValues & { id: string; image?: string };
+type NoiDungItem = ContentFormValues & { id: string; image?: string };
 
 const emptyContent = { sapo: '', body: '', hashtags: '', video: '', images: [], channel: 'Bảng tin MHV', assignee: '', date: '' };
 
-const statuses: Record<ContentStatus, { label: string; className: string }> = {
-  'ban-nhap': { label: 'Bản nháp', className: 'bg-[#e4e1ee] text-[#4b4668]' },
-  'dang-bien-tap': { label: 'Đang biên tập', className: 'bg-[#cfdde9] text-[#29465a]' },
-  'cho-phe-duyet': { label: 'Chờ phê duyệt', className: 'bg-[#f1e3b8] text-[#7a5f1f]' },
-  'da-phe-duyet': { label: 'Đã phê duyệt', className: 'bg-[#d0e1d9] text-[#254b3a]' },
-  'da-len-lich': { label: 'Đã lên lịch', className: 'bg-[#e4dcef] text-[#5b4a87]' },
-  'da-xuat-ban': { label: 'Đã xuất bản', className: 'bg-[#cfe5e2] text-[#1f5a52]' },
-};
-
-const initialItems: InternalContent[] = [
+const initialItems: NoiDungItem[] = [
   { ...emptyContent, id: '1', title: 'Bản tin MHV Tháng 12', status: 'cho-phe-duyet', assignee: 'Nhân viên PR', date: '2026-12-02' },
   { ...emptyContent, id: '2', title: 'Bộ ảnh nghiệm thu dự án Đông Nam Đường Tố Hữu', status: 'da-xuat-ban', date: '2026-12-05' },
   { ...emptyContent, id: '3', title: 'Con người MHV', status: 'dang-bien-tap', assignee: 'Nhân viên PR' },
@@ -29,9 +19,19 @@ const initialItems: InternalContent[] = [
   { ...emptyContent, id: '6', title: 'Hành trình kiến tạo mô hình', status: 'ban-nhap', assignee: 'Nhân viên Thiết kế' },
 ];
 
+const statuses: Record<ContentStatus, { label: string; className: string }> = {
+  'ban-nhap': { label: 'Bản nháp', className: 'bg-[#e4e1ee] text-[#4b4668]' },
+  'dang-bien-tap': { label: 'Đang biên tập', className: 'bg-[#cfdde9] text-[#29465a]' },
+  'cho-phe-duyet': { label: 'Chờ phê duyệt', className: 'bg-[#f1e3b8] text-[#7a5f1f]' },
+  'yeu-cau-sua': { label: 'Yêu cầu chỉnh sửa', className: 'bg-[#f1d9cf] text-[#a95335]' },
+  'da-phe-duyet': { label: 'Đã phê duyệt', className: 'bg-[#d0e1d9] text-[#254b3a]' },
+  'da-len-lich': { label: 'Đã lên lịch', className: 'bg-[#e4dcef] text-[#5b4a87]' },
+  'da-xuat-ban': { label: 'Đã xuất bản', className: 'bg-[#cfe5e2] text-[#1f5a52]' },
+};
+
 const formatDate = (date?: string) => (date ? date.split('-').reverse().join('/') : '—');
 
-function ContentCard({ item, onOpen }: { item: InternalContent; onOpen: () => void }) {
+function NoiDungCard({ item, onOpen }: { item: NoiDungItem; onOpen: () => void }) {
   const status = statuses[item.status];
   return (
     <article className="relative flex items-center gap-2 rounded-xl border border-slate-200 bg-white p-1.5 transition focus-within:border-[#638475] hover:border-[#b3c4ba] hover:shadow-sm">
@@ -89,7 +89,7 @@ export default function TruyenThongNoiBo() {
       </div>
 
       <div className="grid grid-cols-1 gap-2 md:grid-cols-2 xl:grid-cols-3">
-        {items.map((item) => <ContentCard key={item.id} item={item} onOpen={() => setOpenId(item.id)} />)}
+        {items.map((item) => <NoiDungCard key={item.id} item={item} onOpen={() => setOpenId(item.id)} />)}
       </div>
 
       {creating && <TaoNoiDungModal onClose={closeCreate} onSubmit={createContent} />}

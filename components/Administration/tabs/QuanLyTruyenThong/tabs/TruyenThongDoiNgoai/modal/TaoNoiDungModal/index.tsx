@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { IconCheck, IconPhoto, IconPlus, IconSend, IconX } from '@tabler/icons-react';
 
-export type ContentStatus = 'ban-nhap' | 'dang-bien-tap' | 'cho-phe-duyet' | 'da-phe-duyet' | 'da-len-lich' | 'da-xuat-ban';
+export type ContentStatus = 'ban-nhap' | 'dang-bien-tap' | 'cho-phe-duyet' | 'yeu-cau-sua' | 'da-phe-duyet' | 'da-len-lich' | 'da-xuat-ban';
 
 export type ContentFormValues = {
   title: string;
@@ -24,10 +24,9 @@ const statusOptions: { value: ContentStatus; label: string }[] = [
   { value: 'cho-phe-duyet', label: 'Chờ phê duyệt' },
   { value: 'da-phe-duyet', label: 'Đã phê duyệt' },
   { value: 'da-len-lich', label: 'Đã lên lịch' },
-  { value: 'da-xuat-ban', label: 'Đã xuất bản' },
 ];
 
-const channelOptions = ['Bảng tin MHV', 'Email nội bộ'];
+const channelOptions = ['Facebook', 'Website', 'LinkedIn'];
 
 type MediaCategory = 'du-an' | 'file-chinh-sua' | 'cong-cu' | 'thuong-hieu' | 'luu-tru';
 type MediaItem = { id: string; title: string; category: MediaCategory; image?: string };
@@ -57,10 +56,6 @@ const tabs: { id: Tab; label: string }[] = [
 ];
 
 type Props = {
-  heading: string;
-  submitLabel: string;
-  /** Có giá trị: mở hồ sơ bài đã có. Bỏ trống: tạo bài mới. */
-  initialValues?: ContentFormValues;
   onClose: () => void;
   onSubmit: (values: ContentFormValues) => void;
 };
@@ -80,8 +75,8 @@ function MediaThumb({ item, className = '' }: { item: MediaItem; className?: str
   return <div className={`${className} grid place-items-center bg-[#eef0ea] text-slate-300`}><IconPhoto size={18} /></div>;
 }
 
-export default function HoSoBaiVietForm({ heading, submitLabel, initialValues, onClose, onSubmit }: Props) {
-  const [form, setForm] = useState<ContentFormValues>(() => initialValues ?? emptyForm());
+export default function TaoNoiDungModal({ onClose, onSubmit }: Props) {
+  const [form, setForm] = useState<ContentFormValues>(emptyForm);
   const [tab, setTab] = useState<Tab>('noi-dung');
   const [search, setSearch] = useState('');
   const [mediaCat, setMediaCat] = useState<'all' | MediaCategory>('all');
@@ -120,12 +115,12 @@ export default function HoSoBaiVietForm({ heading, submitLabel, initialValues, o
       <div
         role="dialog"
         aria-modal="true"
-        aria-labelledby="noi-dung-noi-bo-title"
+        aria-labelledby="tao-noi-dung-doi-ngoai-title"
         onMouseDown={(e) => e.stopPropagation()}
         className="flex h-[calc(100vh-2rem)] max-h-[800px] w-full max-w-[840px] flex-col overflow-hidden rounded-lg bg-white shadow-xl"
       >
         <header className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
-          <h3 id="noi-dung-noi-bo-title" className="font-serif text-[13px] font-bold tracking-wide text-slate-900">{heading}</h3>
+          <h3 id="tao-noi-dung-doi-ngoai-title" className="font-serif text-[13px] font-bold tracking-wide text-slate-900">TẠO NỘI DUNG</h3>
           <button type="button" aria-label="Đóng" onClick={onClose} className="text-slate-500 hover:text-slate-800"><IconX size={15} /></button>
         </header>
 
@@ -225,7 +220,7 @@ export default function HoSoBaiVietForm({ heading, submitLabel, initialValues, o
             </label>
             <label className={labelCls}>Trạng thái
               <select value={form.status} onChange={(e) => set('status', e.target.value as ContentStatus)} className={fieldCls}>
-                {statusOptions.filter((o) => o.value !== 'da-xuat-ban' || initialValues?.status === 'da-xuat-ban').map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                {statusOptions.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
               </select>
             </label>
             <label className={labelCls}>Ngày dự kiến
@@ -241,7 +236,7 @@ export default function HoSoBaiVietForm({ heading, submitLabel, initialValues, o
         <footer className="flex items-center justify-between border-t border-slate-200 px-5 py-2.5">
           <button type="button" disabled={!canSubmit} onClick={() => submit(form.status)}
             className="inline-flex items-center gap-1 rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-[10px] text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:text-slate-400">
-            {initialValues ? <IconCheck size={12} /> : <IconPlus size={12} />} {submitLabel}
+            <IconPlus size={12} /> Lưu hồ sơ
           </button>
           <button type="button" onClick={onClose} className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-[10px] text-slate-700 hover:bg-slate-50">Đóng</button>
         </footer>
